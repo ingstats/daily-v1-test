@@ -900,8 +900,8 @@ function checkAll() {
   ['NEWSLETTER_NAME', 'SITE_URL', 'WEB_APP_URL', 'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET'].forEach(function (k) {
     lines.push((P.getProperty(k) ? 'OK   ' : '없음 ') + k);
   });
-  const svc = ScriptApp.getService().getUrl() || '';
-  lines.push((svc && SET.WEB_APP_URL && svc === SET.WEB_APP_URL ? 'OK   ' : '확인 ') + 'WEB_APP_URL = 배포 주소' + (svc ? '' : ' (웹 앱 배포 전)'));
+  // 편집기에서는 getService().getUrl()이 테스트 주소(…/dev)를 주므로 비교하지 않고 형식만 본다
+  lines.push((/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(SET.WEB_APP_URL || '')) ? 'OK   ' : '확인 ') + 'WEB_APP_URL 형식(…/macros/s/…/exec, 배포 결과의 웹 앱 URL)');
   const trig = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
   lines.push((trig.indexOf('tick') >= 0 ? 'OK   ' : '없음 ') + 'tick 1분 트리거 (setup 실행)');
   lines.push((P.getProperty('OWNER_REFRESH_TOKEN') ? 'OK   ' : '없음 ') + '발신자 카카오 연결 (setup 로그의 발신자 연결 주소)');
