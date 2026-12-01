@@ -6,7 +6,7 @@
   python3 kit/scripts/publish.py --message "편집 지침 변경" editorial.md
   python3 kit/scripts/publish.py --check            마지막 커밋의 Pages 반영만 확인
 
-올릴 수 있는 경로: data/*.json, data/issues/*.json, indicators.json, newsletter.yaml, editorial.md, index.html
+올릴 수 있는 경로: data/*.json, data/issues/*.json, indicators.json, newsletter.yaml, editorial.md, index.html, CNAME(고유 주소)
 - 자료 파일을 먼저, 발행 목록(data/index.json)을 함께 한 커밋으로 올린다.
 - 푸시가 앞선 커밋(예: 06:20 지표 수집) 때문에 거절되면 rebase 후 다시 푸시(최대 3번).
 - 푸시 뒤 'pages build and deployment' 실행을 최대 6분 기다려 결과를 알린다.
@@ -21,7 +21,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ALLOWED = re.compile(r"^(data/[\w.\-/]+\.json|indicators\.json|newsletter\.yaml|editorial\.md|index\.html)$")
+ALLOWED = re.compile(r"^(data/[\w.\-/]+\.json|indicators\.json|newsletter\.yaml|editorial\.md|index\.html|CNAME)$")
 
 
 def git(*args, check=True) -> subprocess.CompletedProcess:

@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   collect:
+    if: github.repository != 'ingstats/daily-template'   # 템플릿 자체에서는 돌지 않음(교육생 저장소에서만)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

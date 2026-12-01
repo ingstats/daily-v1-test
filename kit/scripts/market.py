@@ -144,6 +144,9 @@ def main() -> int:
     cur_path = ROOT / "data" / "market.json"
     cur = json.loads(cur_path.read_text(encoding="utf-8")) if cur_path.exists() else {"indicators": []}
     old = {i["id"]: i.get("series") or [] for i in cur.get("indicators", [])}
+    if not cfg.get("indicators") and not old:
+        print("indicators.json에 지표가 없어 수집하지 않습니다.")
+        return 0
     today = datetime.now(KST).date().isoformat()
     errors, out = [], []
     for d in cfg.get("indicators", []):

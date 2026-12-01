@@ -10,7 +10,7 @@
 
 | 폴더 | 내용 |
 |---|---|
-| skills/ | 스킬 8종 — daily-start(전체 진행), daily-design, daily-github, daily-kakao, daily-market, daily-run, daily-schedule, daily-extend(시연) |
+| skills/ | 스킬 9종 — daily-start(전체 진행), daily-design, daily-github, daily-kakao, daily-market, daily-run, daily-schedule, daily-domain(고유 주소, 선택), daily-extend(시연) |
 | scripts/ | build.py(발행 검사), kakao.py(카톡 문구 점검), publish.py(커밋·푸시·Pages 확인), market.py(지표 수집) |
 | apps-script/ | Code.gs(카톡 발송) — Apps Script 템플릿 프로젝트와 같은 코드 |
 | schema/ | 발행물 규격 v2 |
