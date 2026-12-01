@@ -13,7 +13,7 @@ news_title: 주요 동향           # 사이트 '이번 호 ○○' 제목
 
 site_url: "https://ingstats.github.io/daily-v1-test"                   # 예: https://아이디.github.io/finance-daily
 github_repo: "ingstats/daily-v1-test"                # 예: 아이디/finance-daily
-kakao_api: ""                  # Apps Script 웹 앱 주소(…/exec). 카톡 연결 후 채움
+kakao_api: "https://script.google.com/macros/s/AKfycbwrXB8nTh_hk6EC23XfmjX4xwa-beQkr0HOIkhfbCdBd5CCeBN-UPNbyuO_N4p3ruFZ/exec"                  # Apps Script 웹 앱 주소(…/exec). 카톡 연결 후 채움
 short_url: ""                  # 무료 단축 링크(팀원 안내·QR용)
 data_tab: false                # 추적 탭(확장 시연) 사용 여부
 
