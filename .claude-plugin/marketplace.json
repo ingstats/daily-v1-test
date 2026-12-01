@@ -1,0 +1,13 @@
+{
+  "name": "hana-axile",
+  "owner": { "name": "하나캐피탈 AX추진TFT" },
+  "metadata": { "description": "AXile Crew 교육용 플러그인" },
+  "plugins": [
+    {
+      "name": "hana-daily-kit",
+      "source": "./kit",
+      "description": "부서 데일리 뉴스 사이트(GitHub Pages)와 평일 08:00 카카오톡 배포를 Claude로 만들고 운영하는 키트",
+      "version": "1.0.0"
+    }
+  ]
+}

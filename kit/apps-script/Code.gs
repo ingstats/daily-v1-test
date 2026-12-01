@@ -1,37 +1,34 @@
 /**
- * 팀 데일리 — 카카오톡 발송기 (Google Apps Script). AX Daily Report 발송기를 교육용으로 일반화한 것.
+ * 팀 데일리 — 카카오톡 발송기 (Google Apps Script). AX Daily Report 발송기를 교육용으로 일반화한 것. 키트 v1.0
  *
  * 구독자 각자에게 카카오 '나에게 보내기'로 보낸다(메시지는 구독자 본인의 '나와의 채팅', 알림 없음).
  * 구독자는 팀 사이트의 '카카오톡으로 받기'에서 이름 입력 → 카카오 로그인 → '카카오톡 메시지 전송' 동의만 한다.
  *
  * 설정은 모두 [프로젝트 설정 → 스크립트 속성]에 둔다 (코드는 고치지 않음)
- *   NEWSLETTER_ID      영문 소문자 id (예: finance-daily). Gmail 초안 머리표 [ID-KAKAO]·[ID-SITE]에 쓰임
- *   NEWSLETTER_NAME    뉴스레터 이름 (예: 재무팀 데일리)
- *   SITE_URL           팀 사이트 주소 (예: https://ingstats.github.io/finance-daily-test)
- *   WEB_APP_URL        이 프로젝트를 웹 앱으로 배포한 주소(…/exec). 카카오 Redirect URI와 같아야 함
- *   KAKAO_REST_API_KEY 카카오 디벨로퍼스 > 앱 키 > REST API 키  ← 교육생이 직접 붙여넣음
- *   KAKAO_CLIENT_SECRET 클라이언트 시크릿을 켰을 때만          ← 교육생이 직접 붙여넣음
- *   GITHUB_REPO        사이트 저장소 (예: ingstats/finance-daily-test)   ← Site.gs
- *   GITHUB_TOKEN       사이트 저장소 1개에만 쓰기 권한이 있는 토큰       ← 교육생이 직접 붙여넣음
- *   ECOS_KEY           (선택) 한국은행 ECOS 인증키. 없으면 시험용 키      ← Market.gs
+ *   NEWSLETTER_NAME    뉴스레터 이름 (예: 재무팀 데일리)                     ← Claude가 넣음
+ *   SITE_URL           팀 사이트 주소 (예: https://아이디.github.io/finance-daily) ← Claude가 넣음
+ *   WEB_APP_URL        이 프로젝트를 웹 앱으로 배포한 주소(…/exec). 카카오 Redirect URI와 같아야 함 ← Claude가 넣음
+ *   KAKAO_REST_API_KEY 카카오 디벨로퍼스 > 앱 키 > REST API 키            ← 교육생이 직접 붙여넣음
+ *   KAKAO_CLIENT_SECRET 클라이언트 시크릿 > 카카오 로그인 > 코드          ← 교육생이 직접 붙여넣음
  *
- * 하루 흐름 (모두 tick 1분 트리거가 처리)
- *  06:20~  Market.gs  지표 수집 → 사이트 data/market.json 커밋
- *  07:10~  Claude 예약 작업이 오늘 호를 만들고 Gmail 임시보관함에 [ID-SITE]·[ID-KAKAO] 초안을 넣는다
- *  즉시    Site.gs    [ID-SITE] 초안의 파일을 GitHub에 커밋 → GitHub Pages 갱신
- *  08:00   이 파일    [ID-KAKAO] 초안의 메시지를 구독자 전원에게 보냄
+ * 하루 흐름 (tick 1분 트리거)
+ *  06:20   GitHub Actions가 지표 수집 → 사이트 data/market.json 커밋 (이 스크립트와 무관)
+ *  07:10   Claude 예약 작업이 오늘 호를 사이트 저장소에 바로 커밋 → GitHub Pages 갱신
+ *  08:00~  이 파일: 사이트에 오늘 호가 보이면 읽어서(data/issues/<날짜>.json) 구독자 전원에게 보냄. 10:00까지 1분마다 확인
+ *  설치 첫날: 한 번도 보낸 적이 없으면 06:00~22:00 어느 때든 오늘 호가 사이트에 보이는 즉시 보냄
+ *  실패가 있으면 담당자(발신 연결 계정) '나와의 채팅'으로 한 줄 알림
+ * Gmail·GitHub 토큰은 쓰지 않는다.
  */
 const P = PropertiesService.getScriptProperties();
 const SET = P.getProperties();
 const SITE = String(SET.SITE_URL || '').replace(/\/+$/, '');
 const NAME = SET.NEWSLETTER_NAME || '팀 데일리';
-const NID = String(SET.NEWSLETTER_ID || 'daily').toUpperCase();
 const CONFIG = {
   REDIRECT_URI: SET.WEB_APP_URL || '', // 카카오에 등록한 Redirect URI와 똑같아야 함
-  SEND_AT: SET.SEND_AT || '08:00',     // 이 시각 이후에 오늘 호 초안을 처리
-  WINDOW: ['07:55', '10:00'],          // 오늘 호 초안은 이 시간대에만 확인
+  SEND_AT: SET.SEND_AT || '08:00',     // 평일 이 시각부터 오늘 호를 보냄
+  SEND_UNTIL: '10:00',                 // 이 시각까지 사이트에 오늘 호가 안 보이면 오늘은 보내지 않음
+  FIRST_WINDOW: ['06:00', '22:00'],    // 설치 첫날 즉시 발송 시간대
   ALLOWED_HOSTS: [SITE.replace(/^https?:\/\//, '').split('/')[0]], // 메시지 링크 도메인 (카카오 앱 사이트 도메인과 같아야 함)
-  SUBJECT_PREFIX: '[' + NID + '-KAKAO]',
   SEND_TO_ME: true,                   // 담당자(발신 연결 계정)도 '나와의 채팅'으로 사본을 받음
   LEGACY_FRIENDS: false,              // 교육용: '친구에게 보내기' 쓰지 않음
   MAX_TEXT: 200,                      // 카카오 텍스트 템플릿 본문 한도
@@ -54,24 +51,16 @@ function dow_(d) { return Number(Utilities.formatDate(d || new Date(), TZ, 'u'))
 /* ───────────── 매분 실행 ───────────── */
 
 function tick() {
-  try { if (typeof siteTick_ === 'function') siteTick_(); } catch (e) { log_('사이트 반영 오류: ' + errText_(e)); }
-  try { if (typeof marketTick_ === 'function') marketTick_(); } catch (e) { log_('지표 수집 오류: ' + errText_(e)); }
   const start = Date.now();
   const now = new Date();
   const today = ymd_(now), hhmm = hm_(now);
-  const draftDue = P.getProperty('LAST_DONE_DATE') !== today && (
-    (dow_(now) <= 5 && hhmm >= CONFIG.SEND_AT && hhmm >= CONFIG.WINDOW[0] && hhmm <= CONFIG.WINDOW[1]) ||
-    (hhmm >= '06:00' && hhmm <= '22:00' && !!findDraft_(today, '즉시')));   // 설치 첫날: 제목 '즉시' 초안은 시간대와 관계없이 바로 보냄
-  if (!draftDue && !anyDue_(today)) return;          // 할 일이 없으면 아무것도 쓰지 않고 끝
+  const todayDue = todayDue_(now, today, hhmm);
+  if (!todayDue && !anyDue_(today)) return;          // 할 일이 없으면 아무것도 쓰지 않고 끝
   if (!beginRun_()) return;                          // 앞 실행이 아직 돌고 있으면 건너뜀
   try {
-    if (draftDue) {
-      try { processDraft_(today, start + CONFIG.TIME_BUDGET_MS); }
-      catch (e) {
-        log_('오늘 호 처리 오류: ' + errText_(e));
-        const d = findDraft_(today, '대기') || findDraft_(today, '즉시');
-        if (d) finish_(d, d.getMessage(), d.getMessage().getPlainBody(), today, '실패', { error: errText_(e) });
-      }
+    if (todayDue) {
+      try { processToday_(today, start + CONFIG.TIME_BUDGET_MS); }
+      catch (e) { log_('오늘 호 처리 오류: ' + errText_(e)); }
     }
     deliverPending_(today, start + CONFIG.TIME_BUDGET_MS);
   } catch (e) {
@@ -79,6 +68,23 @@ function tick() {
   } finally {
     endRun_();
   }
+}
+
+/** 오늘 호를 보낼 때인가: 평일 08:00~10:00 또는 설치 첫날, 아직 안 보냈고, 사이트에 오늘 호가 올라와 있음 */
+function todayDue_(now, today, hhmm) {
+  if (P.getProperty('LAST_DONE_DATE') === today) return false;
+  const regular = dow_(now) <= 5 && hhmm >= CONFIG.SEND_AT && hhmm <= CONFIG.SEND_UNTIL;
+  const first = !P.getProperty('FIRST_SENT') && hhmm >= CONFIG.FIRST_WINDOW[0] && hhmm <= CONFIG.FIRST_WINDOW[1];
+  if (!regular && !first) return false;
+  return siteIssueReady_(today);
+}
+
+/** 사이트에 그날 정식 발행호가 올라와 있는가 */
+function siteIssueReady_(date) {
+  try {
+    const r = UrlFetchApp.fetch(CONFIG.DATA_URL + '/issues/' + date + '.json?t=' + Date.now(), { muteHttpExceptions: true });
+    return r.getResponseCode() === 200 && JSON.parse(r.getContentText()).status === 'final';
+  } catch (e) { return false; }
 }
 
 function beginRun_() {
@@ -94,27 +100,15 @@ function beginRun_() {
 
 function endRun_() { try { P.deleteProperty('RUNNING'); } catch (e) {} }
 
-/** 오늘 호 초안: 읽기 → 오늘 메시지 저장 → 기존 팀원(전환 기간)·담당자 사본 → 구독자 전원 → 초안에 결과 */
-function processDraft_(today, deadline) {
-  const draft = findDraft_(today, '대기') || findDraft_(today, '즉시');
-  if (!draft) return;
-  const msg = draft.getMessage();
-  const body = msg.getPlainBody();
-  let payload;
-  try {
-    payload = parsePayload_(draftPayloadText_(msg, 'AXKAKAO1'), today);
-  } catch (e) {
-    finish_(draft, msg, body, today, '실패', { error: '메시지 점검 실패: ' + e.message });
-    return;
-  }
-  saveMsg_(today, payload.template_object);          // 이 시점부터 '오늘 호 발송됨' — 새 구독자는 오늘 호를 받음
+/** 오늘 호: 사이트에서 읽기 → 오늘 메시지 저장 → 담당자 사본 → 구독자 전원 → 결과 기록(실패 시 담당자 알림) */
+function processToday_(today, deadline) {
+  const tpl = buildFromSite_(today);
+  saveMsg_(today, tpl);                              // 이 시점부터 '오늘 호 발송됨' — 새 구독자는 오늘 호를 받음
   const result = { subscribers_total: 0, subscribers_ok: 0, friends_total: 0, success: 0, failed: [], memo: null };
   if (P.getProperty('SENDING_DATE') !== today) {
     P.setProperty('SENDING_DATE', today);
-    try { legacySend_(payload.template_object, result); }
-    catch (e) { result.legacy_error = errText_(e); log_('기존 팀원·담당자 사본 오류: ' + result.legacy_error); }
-  } else {
-    result.note = '이전 실행이 도중에 멈춰 기존 팀원(친구에게 보내기)은 중복을 피하려고 다시 보내지 않았습니다.';
+    try { legacySend_(tpl, result); }
+    catch (e) { result.legacy_error = errText_(e); log_('담당자 사본 오류: ' + result.legacy_error); }
   }
   deliverPending_(today, deadline);
   for (let n = 0; n < 2 && Date.now() + 60e3 < deadline && anyDue_(today, true); n++) {
@@ -125,58 +119,20 @@ function processDraft_(today, deadline) {
   const got = subs.filter(function (s) { return s.last === today; });
   result.subscribers_total = subs.length;
   result.subscribers_ok = got.length;
-  result.success = got.length + (result.friends_success || 0);
   subs.filter(function (s) { return s.last !== today; }).forEach(function (s) {
     result.failed.push({ name: s.name, error: s.err || '아직 보내지 못함(1분 안에 다시 보냄)' });
   });
-  const dayAgo = Date.now() - 24 * 3600e3;
-  const fresh = subs.filter(function (s) { return (s.at || 0) > dayAgo; }).map(function (s) { return s.name; });
-  if (fresh.length) result.subscribers_new = fresh.slice(0, 20);
-  const ok = result.failed.length === 0 && (result.subscribers_total + result.friends_total) > 0;
-  finish_(draft, msg, body, today, ok ? '완료' : '실패', result);
-}
-
-function findDraft_(date, state) {
-  const subject = CONFIG.SUBJECT_PREFIX + ' ' + date + ' ' + state;
-  const drafts = GmailApp.getDrafts();
-  for (let i = 0; i < drafts.length; i++) {
-    if (drafts[i].getMessage().getSubject().trim() === subject) return drafts[i];
-  }
-  return null;
-}
-
-function parsePayload_(body, today) {
-  // 초안 본문 = "AXKAKAO1 " + base64(JSON). Gmail이 링크를 바꾸지 않도록 base64로 감싸 전달한다.
-  const m = /AXKAKAO1\s+([A-Za-z0-9+\/=\s]+)/.exec(body);
-  if (!m) throw new Error('본문에 AXKAKAO1 메시지가 없습니다.');
-  const raw = Utilities.newBlob(Utilities.base64Decode(m[1].replace(/\s+/g, ''))).getDataAsString('UTF-8');
-  const p = JSON.parse(raw);
-  if (p.schema !== 'ax-kakao/1') throw new Error('schema가 ax-kakao/1이 아닙니다.');
-  if (p.date !== today) throw new Error('오늘(' + today + ') 메시지가 아닙니다: ' + p.date);
-  checkTemplate_(p.template_object);
-  return p;
-}
-
-function checkTemplate_(t) {
-  t = t || {};
-  if (t.object_type !== 'text') throw new Error('텍스트 템플릿이 아닙니다.');
-  if (!t.text || t.text.length > CONFIG.MAX_TEXT) throw new Error('본문 길이가 0이거나 ' + CONFIG.MAX_TEXT + '자를 넘습니다.');
-  [t.link && t.link.web_url, t.link && t.link.mobile_web_url].forEach(function (u) {
-    const m = /^https:\/\/([^\/?#]+)/.exec(u || '');
-    if (!m || CONFIG.ALLOWED_HOSTS.indexOf(m[1].toLowerCase()) < 0) throw new Error('허용되지 않은 링크: ' + u);
-  });
-  return t;
-}
-
-function finish_(draft, msg, body, today, state, result) {
-  result.status = state;
-  result.at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
-  const subject = CONFIG.SUBJECT_PREFIX + ' ' + today + ' ' + state;
-  const to = msg.getTo() || Session.getEffectiveUser().getEmail();
-  draft.update(to, subject, body.trim() + '\n\nRESULT ' + JSON.stringify(result));
   P.setProperty('LAST_DONE_DATE', today);
-  log_(today + ' ' + state + ' 구독자 ' + (result.subscribers_ok || 0) + '/' + (result.subscribers_total || 0) +
-    ' 기존팀원 ' + (result.friends_success || 0) + '/' + (result.friends_total || 0) + (result.error ? ' 오류=' + result.error : ''));
+  P.setProperty('FIRST_SENT', today);
+  P.setProperty('LAST_RESULT', JSON.stringify(Object.assign({ date: today, at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') }, result)));
+  log_(today + ' 발송 구독자 ' + result.subscribers_ok + '/' + result.subscribers_total + (result.memo === false ? ' 담당자 사본 실패' : '') +
+    (result.failed.length ? ' 미발송 ' + result.failed.map(function (f) { return f.name; }).join(', ') : ''));
+  if (result.failed.length || result.memo === false || result.legacy_error) {
+    notifyOwnerSafe_('[' + NAME + ' 발송] ' + today + ' 구독자 ' + result.subscribers_ok + '/' + result.subscribers_total + '명에게 보냄.' +
+      (result.failed.length ? ' 아직 못 받은 사람: ' + result.failed.map(function (f) { return f.name; }).join(', ') + ' (1분마다 다시 보냄)' : '') +
+      (result.legacy_error ? ' 담당자 사본 오류: ' + result.legacy_error : ''));
+  }
+  return result;
 }
 
 /* ───────────── 구독자 ('나에게 보내기') ───────────── */
@@ -326,9 +282,9 @@ function messageFor_(date, today, log) {
   return checkTemplate_(Object.assign({}, base, { link: { web_url: url, mobile_web_url: url }, button_title: '이 호 보기' }));
 }
 
-/** 사이트(axdaily.site) 자료로 그 호의 카톡 메시지를 만든다 (scripts/kakao.py와 같은 형식·200자 맞춤) */
+/** 사이트 자료로 그 호의 카톡 메시지를 만든다 (scripts/kakao.py와 같은 형식·200자 맞춤) */
 function buildFromSite_(date) {
-  const r = UrlFetchApp.fetch(CONFIG.DATA_URL + '/issues/' + date + '.json', { muteHttpExceptions: true });
+  const r = UrlFetchApp.fetch(CONFIG.DATA_URL + '/issues/' + date + '.json?t=' + Date.now(), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error('사이트에서 ' + date + ' 호를 읽지 못했습니다(' + r.getResponseCode() + ').');
   const is = JSON.parse(r.getContentText());
   if (is.status !== 'final') throw new Error(date + ' 호가 정식 발행호가 아닙니다.');
@@ -671,6 +627,10 @@ function authorizeUrl_(state, scope) {
 }
 
 /** 담당자 '나와의 채팅'으로 알림 (실패해도 흐름은 계속) */
+function notifyOwnerSafe_(text) {
+  try { if (P.getProperty('OWNER_REFRESH_TOKEN')) notifyOwner_(text, CONFIG.NEWSLETTER_URL, '사이트 열기'); } catch (e) {}
+}
+
 function notifyOwner_(text, url, button, token) {
   try {
     const r = kapi_('post', '/v2/api/talk/memo/default/send', token || accessToken_(), {
@@ -877,7 +837,6 @@ function setup() {
   let key = P.getProperty('OWNER_KEY');
   if (!key) { key = Utilities.getUuid().replace(/-/g, '').slice(0, 16); P.setProperty('OWNER_KEY', key); }
   console.log('REST API 키: ' + (key_('KAKAO_REST_API_KEY') ? '저장됨' : '없음 — 프로젝트 설정 > 스크립트 속성에 넣고 다시 실행'));
-  GmailApp.getDrafts(); // Gmail 권한 확인
   const url = redirectUri_();
   console.log('1분 트리거 설치 완료');
   console.log('카카오 Redirect URI에 등록할 주소: ' + (url || '(먼저 웹 앱으로 배포하세요)'));
@@ -919,23 +878,40 @@ function checkScopes() {
   if (r.code !== 200) console.log(r.code + ' ' + r.text);
 }
 
-/** 시험: 요일·시각 조건 없이 오늘 '대기' 초안을 실제 경로대로 처리 */
-function testPipelineNow() {
+/** 시험·재발송: 요일·시각 조건 없이 사이트의 오늘 호를 지금 보냄 (이미 받은 구독자에게는 다시 보내지 않음) */
+function sendTodayNow() {
   const today = ymd_();
+  if (!siteIssueReady_(today)) { console.log('사이트에 오늘(' + today + ') 호가 아직 없습니다: ' + CONFIG.DATA_URL + '/issues/' + today + '.json'); return; }
   P.deleteProperty('LAST_DONE_DATE');
-  const before = P.getProperty('SENDING_DATE');
-  if (!findDraft_(today, '대기') && !findDraft_(today, '즉시')) { console.log('오늘 대기 초안 없음'); return; }
-  if (before === today) console.log('오늘 이미 기존 팀원 발송을 시작한 기록이 있어 기존 팀원에게는 다시 보내지 않습니다(구독자는 받은 사람 빼고 보냄).');
-  processDraft_(today, Date.now() + CONFIG.TIME_BUDGET_MS);
-  console.log((JSON.parse(P.getProperty('LOG') || '[]')).slice(0, 5).join('\n'));
+  console.log(JSON.stringify(processToday_(today, Date.now() + CONFIG.TIME_BUDGET_MS), null, 1));
 }
 
-/** 오늘 발송 기록을 지움: 오늘 실패한 뒤 원인을 고치고 Claude가 새 '대기' 초안을 넣었을 때만 실행 (이미 받은 구독자에게는 다시 보내지 않음) */
+/** 오늘 발송 기록을 지움: 오늘 발송이 실패한 뒤 원인을 고쳤을 때 (이미 받은 구독자에게는 다시 보내지 않음) */
 function resetToday() {
   P.deleteProperty('LAST_DONE_DATE');
   P.deleteProperty('SENDING_DATE');
   P.deleteProperty('RUNNING');
-  console.log('오늘 기록을 지웠습니다. 다음 1분 안에 "대기" 초안이 있으면 처리합니다.');
+  console.log('오늘 기록을 지웠습니다. 발송 시간대(평일 08:00~10:00)라면 1분 안에 다시 보냅니다. 지금 바로 보내려면 sendTodayNow를 실행하세요.');
+}
+
+/** 설치 점검: 설정값·트리거·카카오 연결·사이트를 한 번에 확인 (Claude가 설치 끝에 실행) */
+function checkAll() {
+  const lines = [];
+  ['NEWSLETTER_NAME', 'SITE_URL', 'WEB_APP_URL', 'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET'].forEach(function (k) {
+    lines.push((P.getProperty(k) ? 'OK   ' : '없음 ') + k);
+  });
+  const svc = ScriptApp.getService().getUrl() || '';
+  lines.push((svc && SET.WEB_APP_URL && svc === SET.WEB_APP_URL ? 'OK   ' : '확인 ') + 'WEB_APP_URL = 배포 주소' + (svc ? '' : ' (웹 앱 배포 전)'));
+  const trig = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  lines.push((trig.indexOf('tick') >= 0 ? 'OK   ' : '없음 ') + 'tick 1분 트리거 (setup 실행)');
+  lines.push((P.getProperty('OWNER_REFRESH_TOKEN') ? 'OK   ' : '없음 ') + '발신자 카카오 연결 (setup 로그의 발신자 연결 주소)');
+  try {
+    const r = UrlFetchApp.fetch(CONFIG.DATA_URL + '/meta.json?t=' + Date.now(), { muteHttpExceptions: true });
+    lines.push((r.getResponseCode() === 200 ? 'OK   ' : '실패 ') + '사이트 읽기 ' + SITE + ' (' + r.getResponseCode() + ')');
+  } catch (e) { lines.push('실패 사이트 읽기: ' + errText_(e)); }
+  lines.push('     구독자 ' + allSubs_().filter(function (s) { return s.status === 'active'; }).length + '명, 마지막 발송 ' + (P.getProperty('LAST_DONE_DATE') || '없음'));
+  console.log(lines.join('\n'));
+  return lines;
 }
 
 /** 기존 팀원(친구에게 보내기) 목록 — 전환 기간 확인용 */
@@ -953,6 +929,7 @@ function listTeam() {
 /** 최근 기록 보기 */
 function showLog() {
   console.log((JSON.parse(P.getProperty('LOG') || '[]')).join('\n'));
+  console.log('LAST_RESULT=' + (P.getProperty('LAST_RESULT') || '없음'));
   console.log('LAST_DONE_DATE=' + P.getProperty('LAST_DONE_DATE') + ', 담당자 토큰 갱신=' + P.getProperty('OWNER_REFRESHED_AT') +
     ', 구독자 ' + allSubs_().filter(function (s) { return s.status === 'active'; }).length + '명');
 }

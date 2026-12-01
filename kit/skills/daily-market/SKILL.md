@@ -5,7 +5,7 @@ description: 팀 데일리 사이트의 주요 지표를 고르거나 추가·�
 
 # 지표 고르기·추가·삭제
 
-값은 Claude가 옮겨 적지 않는다. Claude는 **원천을 찾아 indicators.json에 적고**, 매일 아침 Apps Script 수집기(Market.gs)가 원천에서 직접 받아 사이트에 올린다.
+값은 Claude가 옮겨 적지 않는다. Claude는 **원천을 찾아 indicators.json에 적고**, 평일 06:20과 indicators.json이 바뀔 때마다 GitHub Actions 수집기(`.github/workflows/market.yml` → `kit/scripts/market.py`)가 원천에서 직접 받아 data/market.json을 커밋한다.
 
 ## 1. 원천 찾기
 1. `sources.md`(검증된 원천 목록)에 있으면 그 항목을 쓴다.
@@ -33,6 +33,7 @@ description: 팀 데일리 사이트의 주요 지표를 고르거나 추가·�
 
 ## 4. 반영
 - 설치 중(첫 호 전): daily-run `--first` 묶음에 indicators.json을 함께 넣는다.
-- 교육 이후: `python3 kit/scripts/bundle.py <오늘> indicators.json --message "지표 변경"` → Gmail 초안 `[<ID>-SITE] <오늘> 대기`(daily-run 8단계와 같음).
-- 바로 보고 싶으면 Apps Script 편집기에서 `collectMarketNow`를 실행(화면 제어). 아니면 다음 평일 06:20 이후 자동 반영.
+- 설치 중·교육 이후 모두: 작업 폴더(사이트 저장소 clone)에서 `python3 kit/scripts/publish.py --message "지표 변경" indicators.json`.
+- 올라가면 GitHub Actions '지표 수집'이 바로 돌아 약 1분 뒤 data/market.json이 커밋되고 사이트에 반영된다(새 지표는 1년치). `git pull` 후 data/market.json에서 새 지표의 최근 값과 일수를 확인한다.
+- Actions 실행이 실패하면(원천 차단·검사 걸림) 저장소 Actions 탭의 '수집' 단계 '문제:' 줄을 읽어 교육생에게 알리고, 그 지표를 고치거나 뺀다.
 - 확인: 사이트 '주요 시장 지표'에 새 지표와 1년 추이가 보이면 완료.

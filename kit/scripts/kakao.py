@@ -6,14 +6,13 @@
   python3 kit/scripts/kakao.py data/issues/2026-11-27.json --test   (정식호·날짜 검사 생략, 시험용)
 
 입력: 뉴스레터 페이지에서 받은 발행호 JSON
-생성물: work/kakao-<날짜>.json, work/kakao-<날짜>.draft.txt (Gmail 초안 본문: "AXKAKAO1 " + JSON의 base64 한 줄)
+생성물: work/kakao-<날짜>.json (미리 보기·점검용. 저장소에 올리지 않음)
   {schema, date, issue_no, issue_label, text, text_chars, link_url, short_url, button_title, template_object}
-  template_object는 카카오 '텍스트 템플릿' 그대로이며, Google Apps Script 발송기(kit/apps-script/Code.gs)가
-  이 값을 받아 '친구에게 보내기'·'나에게 보내기' API로 보냅니다. (daily-run 스킬)
+  실제 발송 문구는 Apps Script 발송기(kit/apps-script/Code.gs buildFromSite_)가 사이트의 발행호로 같은 규칙에 따라 만듭니다.
+  이 스크립트는 그 문구를 미리 만들어 200자·링크·제외어를 발행 전에 점검합니다. (daily-run 스킬)
 점검: 정식 발행호·오늘 날짜, 본문 200자 이하(카카오 텍스트 템플릿 한도), 링크 주소가 허용 도메인인지,
       제외어(newsletter.yaml guardrails.exclude_terms) 없음. 문제가 있으면 한국어로 알리고 종료 코드 1.
 """
-import base64
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -27,7 +26,6 @@ KST = timezone(timedelta(hours=9))
 WEEKDAYS = "월화수목금토일"
 MAX_TEXT = 200          # 카카오 텍스트 템플릿 text 최대 길이
 BUTTON_TITLE = "오늘 호 보기"
-DRAFT_MARK = "AXKAKAO1"  # 초안 본문 머리표
 
 
 def build_text(head: str, points: list[str], tail: str) -> str:
@@ -128,10 +126,7 @@ def main() -> int:
     p = out / f"kakao-{issue['issue_date']}.json"
     raw = json.dumps(msg, ensure_ascii=False)
     p.write_text(raw, encoding="utf-8")
-    # Gmail 초안 본문용: 링크가 바뀌지 않도록 base64로 감싼 한 줄 (발송기 Code.gs가 풀어 씀)
-    b = out / f"kakao-{issue['issue_date']}.draft.txt"
-    b.write_text(DRAFT_MARK + " " + base64.b64encode(raw.encode("utf-8")).decode("ascii"), encoding="ascii")
-    print(f"통과: {p.relative_to(ROOT)} ({len(text)}자), 초안 본문: {b.relative_to(ROOT)}")
+    print(f"통과: {p.relative_to(ROOT)} ({len(text)}자)")
     for n in notes:
         print(" 참고:", n)
     print("-" * 30)
