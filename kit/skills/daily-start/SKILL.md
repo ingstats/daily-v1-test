@@ -61,7 +61,7 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 |---|---|
 | 1 | github.com/<아이디>/<id> 존재, Settings › Pages에 주소 표시, add_repo(push)로 붙음 |
 | 2 | 저장소 newsletter.yaml의 id·name이 팀 값, editorial.md에 '답할 질문' |
-| 3 | script.google.com에 '<name> 발송기' 프로젝트, 스크립트 속성 WEB_APP_URL |
+| 3 | script.google.com 내 프로젝트에 '<name> 발송기', 스크립트 속성 WEB_APP_URL |
 | 4~5 | 편집기에서 `checkAll` 실행 결과 |
 | 6 | 저장소 data/index.json에 이 뉴스레터 id의 호가 있는가 |
 | 7 | 예약 작업 목록(list_triggers)에 '<name> 발행' |

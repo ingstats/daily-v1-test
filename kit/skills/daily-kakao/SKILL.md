@@ -1,14 +1,18 @@
 ---
 name: daily-kakao
-description: 팀 데일리를 카카오톡 '나와의 채팅'으로 매일 08:00에 받도록 설치할 때 쓴다 — Apps Script 카톡 발송기 사본 만들기, 카카오 디벨로퍼스 앱 설정, 키 2개, 발신 연결, 시험 메시지까지 화면 제어로 진행.
+description: 팀 데일리를 카카오톡 '나와의 채팅'으로 매일 08:00에 받도록 설치할 때 쓴다 — Apps Script 카톡 발송기 만들기(새 프로젝트에 Code.gs 붙여넣기), 카카오 디벨로퍼스 앱 설정, 키 2개, 발신 연결, 시험 메시지까지 화면 제어로 진행.
 ---
 
 # 카톡 발송기 설치 (화면 제어)
 
-Apps Script 템플릿 프로젝트: TFT가 공유한 「팀 데일리 발송기 템플릿」 링크(kit/README.md). v1.0 발송기는 **Code.gs 하나**이고 카톡 발송만 한다(사이트 반영은 Claude가 직접 커밋, 지표는 GitHub Actions). Gmail·GitHub 권한을 쓰지 않는다. 코드는 고치지 않고 **스크립트 속성**만 채운다.
+Apps Script는 교육생 Google 계정에 **새 프로젝트**로 만들고, 사이트 저장소의 `kit/apps-script/Code.gs`를 그대로 붙여넣는다(TFT 공유 템플릿 없음). v1.0 발송기는 **Code.gs 하나**이고 카톡 발송만 한다(사이트 반영은 Claude가 직접 커밋, 지표는 GitHub Actions). Gmail·GitHub 권한을 쓰지 않는다. 코드는 고치지 않고 **스크립트 속성**만 채운다.
 
-## A. Apps Script 사본 (약 8분)
-1. 템플릿 링크를 연다 → 왼쪽 **개요(ⓘ)** → 오른쪽 위 **사본 만들기**. 사본 이름을 `<name> 발송기`로 바꾼다.
+## A. Apps Script 발송기 만들기 (약 8분)
+1. `https://script.google.com/create`를 연다(새 프로젝트, 파일 Code.gs 하나). 왼쪽 위 '제목 없는 프로젝트'를 눌러 이름을 `<name> 발송기`로 바꾼다.
+   코드 넣기: 편집기 페이지에서 스크립트로
+   `const t = await (await fetch('https://raw.githubusercontent.com/<github_repo>/main/kit/apps-script/Code.gs')).text(); monaco.editor.getModels()[0].setValue(t);`
+   → 위쪽 **저장(💾)** → **새로고침 후 다시 읽어** 첫 줄이 `팀 데일리 — 카카오톡 발송기`이고 글자 수가 원문과 같은지 확인한다. 다르면 한 번 더 하고, 두 번 실패하면 멈춘다.
+   (프로젝트 설정 ⚙의 시간대가 `(GMT+09:00) 서울`이 아니면 바꾼다)
 2. **프로젝트 설정(⚙)** → 맨 아래 **스크립트 속성 → 스크립트 속성 추가**로 Claude가 넣는다(한글 값은 키보드 입력이 안 먹을 수 있어 붙여넣기 방식으로 넣는다):
    `NEWSLETTER_NAME`(newsletter.yaml name), `SITE_URL`(site_url) → **스크립트 속성 저장**.
 3. **배포 → 새 배포** → 유형 **웹 앱** → 다음 사용자 인증 정보로 실행 **나**, 액세스 권한 **모든 사용자** → **배포**.

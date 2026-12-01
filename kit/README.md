@@ -12,11 +12,11 @@
 |---|---|
 | skills/ | 스킬 9종 — daily-start(전체 진행), daily-design, daily-github, daily-kakao, daily-market, daily-run, daily-schedule, daily-domain(고유 주소, 선택), daily-extend(시연) |
 | scripts/ | build.py(발행 검사), kakao.py(카톡 문구 점검), publish.py(커밋·푸시·Pages 확인), market.py(지표 수집) |
-| apps-script/ | Code.gs(카톡 발송) — Apps Script 템플릿 프로젝트와 같은 코드 |
+| apps-script/ | Code.gs(카톡 발송) — 설치 때 Claude가 교육생의 새 Apps Script 프로젝트에 그대로 붙여넣음 |
 | schema/ | 발행물 규격 v2 |
 
 - 템플릿 저장소: https://github.com/ingstats/daily-template — 교육생 사이트는 이 템플릿으로 만듭니다.
-- Apps Script 템플릿 프로젝트 「팀 데일리 발송기 템플릿」: (v1.0 프로젝트 주소 — TFT가 교체 후 기입)
+- Apps Script는 TFT 공유 템플릿 없이, 교육생 저장소에 복사된 `kit/apps-script/Code.gs`를 원본으로 씁니다(코드가 한 곳에만 있음).
 - 플러그인 스킬은 조직 설정이 바뀌면 모든 교육생에게 바로 반영됩니다. scripts/와 .github/는 교육생 저장소에 복사된 것을 쓰므로, 고치면 교육생 저장소에 따로 반영해야 합니다.
 
 ## 평일 흐름
@@ -31,4 +31,5 @@
 - GitHub 토큰 삭제: 지표 수집을 Apps Script(Market.gs)에서 GitHub Actions(market.py)로 옮김.
 - Apps Script는 카톡 발송만: Gmail 권한 없음, 교육생이 붙여넣는 키 3개 → 2개.
 - 예약 작업 2개 → 1개(08:05 결과 확인 삭제).
+- Apps Script 공유 템플릿 폐지: 새 프로젝트에 저장소의 Code.gs를 붙여넣음.
 - 프롬프트 카드 → 플러그인 `/daily-start`. 팀 정보는 Claude가 선택지로 묻습니다.
