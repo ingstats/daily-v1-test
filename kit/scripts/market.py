@@ -11,6 +11,9 @@ GitHub Actions(.github/workflows/market.yml)가 평일 06:20(KST)과 indicators.
 indicators.json = {indicators:[{id,label,group,unit,decimals,change,source,note?,fetch,lo?,hi?,jump?,jump_pct?}], sources:{원천이름: 주소}}
   fetch.type = 'ecos'  : {table, item, cycle:'D'|'M'}  한국은행 ECOS 통계표·항목 코드 (환경변수 ECOS_KEY 없으면 시험용 키 sample로 10건씩)
   fetch.type = 'yahoo' : {symbol}                    Yahoo Finance 일별 종가 (예: ^KS11, KRW=X, CL=F)
+  fetch.type = 'axdaily': {id}                       AX Daily Report(axdaily.site)가 매일 모으는 지표를 그대로 받음.
+                         금융투자협회 원천(여전채 AA- 3년·여전채 스프레드·하나캐피탈 발행금리)처럼 공개 API가 없는 지표용.
+                         하나캐피탈 발행금리(hana3y)를 고르면 사이트 '하나캐피탈 최근 발행' 칸 자료(hana)도 함께 받는다.
 검사: 값 범위(lo~hi), 하루 변동 한도(jump: 값 차이, jump_pct: %). 어긋나면 그 지표만 이전 값을 유지한다.
 문제가 하나라도 있으면 파일은 저장하고 종료 코드 1 → GitHub가 저장소 주인에게 실패 메일을 보낸다.
 """
@@ -27,6 +30,23 @@ ROOT = Path(__file__).resolve().parents[2]
 KST = timezone(timedelta(hours=9))
 KEEP_DAYS = 400
 UA = {"User-Agent": "Mozilla/5.0 (team-daily market collector)"}
+AXDAILY_URL = "https://raw.githubusercontent.com/ingstats/axdaily/main/data/market.json"
+_axdaily = None
+
+
+def axdaily_market() -> dict:
+    """AX Daily Report의 data/market.json (한 번만 받음)"""
+    global _axdaily
+    if _axdaily is None:
+        _axdaily = get_json(AXDAILY_URL)
+    return _axdaily
+
+
+def axdaily(f: dict) -> dict:
+    for i in axdaily_market().get("indicators", []):
+        if i.get("id") == f["id"]:
+            return i
+    raise RuntimeError(f"AX Daily에 {f['id']} 지표가 없습니다")
 
 
 def get_json(url: str, tries: int = 3) -> dict:
@@ -113,6 +133,8 @@ def fetch(d: dict, start: str, end: str) -> list:
         return ecos(f, start, end)
     if f.get("type") == "yahoo":
         return yahoo(f["symbol"], start)
+    if f.get("type") == "axdaily":
+        return axdaily(f).get("series") or []
     raise RuntimeError(f"알 수 없는 원천 종류: {f.get('type')}")
 
 
@@ -144,6 +166,8 @@ def main() -> int:
     cur_path = ROOT / "data" / "market.json"
     cur = json.loads(cur_path.read_text(encoding="utf-8")) if cur_path.exists() else {"indicators": []}
     old = {i["id"]: i.get("series") or [] for i in cur.get("indicators", [])}
+    old_full = {i["id"]: i for i in cur.get("indicators", [])}
+    hana = cur.get("hana") if any((d.get("fetch") or {}).get("id") == "hana3y" for d in cfg.get("indicators", [])) else None
     if not cfg.get("indicators") and not old:
         print("indicators.json에 지표가 없어 수집하지 않습니다.")
         return 0
@@ -151,26 +175,42 @@ def main() -> int:
     errors, out = [], []
     for d in cfg.get("indicators", []):
         prev = old.get(d["id"], [])
-        start = shift(prev[-1][0], -20) if prev else shift(today, -370)
-        try:
-            fresh = fetch(d, start, today)
-        except Exception as e:
-            fresh = []
-            errors.append(f"{d['label']}: {str(e)[:100]}")
-        merged = merge(prev, fresh, today)
+        extra = {}
+        if (d.get("fetch") or {}).get("type") == "axdaily":
+            try:
+                src = axdaily(d["fetch"])
+                merged = [p for p in src.get("series") or [] if p[0] <= today]
+                extra = {k: src[k] for k in ("kind", "names", "amounts", "mp_sp") if k in src}
+                if src.get("kind") == "event" and "hana" in axdaily_market():
+                    hana = axdaily_market()["hana"]
+            except Exception as e:
+                merged = prev
+                extra = {k: v for k, v in old_full.get(d["id"], {}).items() if k in ("kind", "names", "amounts", "mp_sp")}
+                errors.append(f"{d['label']}: {str(e)[:100]}")
+        else:
+            start = shift(prev[-1][0], -20) if prev else shift(today, -370)
+            try:
+                fresh = fetch(d, start, today)
+            except Exception as e:
+                fresh = []
+                errors.append(f"{d['label']}: {str(e)[:100]}")
+            merged = merge(prev, fresh, today)
         bad = check(d, merged)
         series = prev if bad else merged
         if bad:
             errors.append(f"{d['label']}: {bad}")
+            extra = {k: v for k, v in old_full.get(d["id"], {}).items() if k in ("kind", "names", "amounts", "mp_sp")}
         item = {"id": d["id"], "label": d["label"], "group": d.get("group", ""), "unit": d.get("unit", ""),
                 "decimals": 2 if d.get("decimals") is None else d["decimals"], "change": d.get("change", "pct"),
-                "source": d.get("source", ""), "series": series}
+                "source": d.get("source", ""), "series": series, **extra}
         if d.get("note"):
             item["note"] = d["note"]
         out.append(item)
         print(f"{d['id']} = {' '.join(map(str, series[-1])) if series else '없음'} ({len(series)}일)")
     mk = {"schema": "ax-market/1", "updated_at": datetime.now(KST).isoformat(timespec="seconds"),
           "indicators": out, "sources": cfg.get("sources", {})}
+    if hana:
+        mk["hana"] = hana
     if not dry:
         cur_path.write_text(json.dumps(mk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for e in errors:

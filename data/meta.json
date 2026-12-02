@@ -7,7 +7,7 @@
  "team": "하나캐피탈 ○○팀",
  "news_title": "주요 동향",
  "data_tab": false,
- "kakao_api": "https://script.google.com/macros/s/AKfycbwrXB8nTh_hk6EC23XfmjX4xwa-beQkr0HOIkhfbCdBd5CCeBN-UPNbyuO_N4p3ruFZ/exec",
+ "telegram": "",
  "web_url": "https://ingstats.github.io/daily-v1-test",
  "hub_url": ""
 }

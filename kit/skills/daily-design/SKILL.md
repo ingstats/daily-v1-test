@@ -19,13 +19,13 @@ description: 팀 데일리 뉴스의 기획 대화 — 독자·소식·관심사
 4. 섹션마다 꼭 들어가야 할 회사·제도·단어는? → 검색 키워드
 5. 빼고 싶은 기사는? (하나캐피탈 자사 기사 포함 여부를 꼭 묻는다) → 제외
 6. 시사점은 어떤 관점으로? → 시사점 관점
-7. 매일 보고 싶은 숫자 3~6개는? → daily-market 스킬로 원천 확인
+7. 주요 시장 지표 → daily-market 스킬: 기본 9종(AX Daily와 같음)을 보여 주고, 팀·답할 질문에 맞춰 추가·삭제를 추천해 고르게 한다
 
 ## 3. 파일 만들기 (작업 폴더 = daily-github 3절에서 clone한 사이트 저장소)
 - `newsletter.yaml`: id(영문 소문자, 예 `finance-daily`, 1단계 저장소 이름과 같게), name(예 `재무팀 데일리`), cover_word, description, team(`하나캐피탈 ○○팀`), news_title, guardrails.exclude_terms.
-  site_url·github_repo는 1단계 값, kakao_api는 카톡 연결 단계에서 채운다.
+  site_url·github_repo는 1단계 값, telegram은 텔레그램 연결 단계에서 채운다.
 - `editorial.md`: 템플릿의 1~2절만 채운다(1절 '이 뉴스레터가 답할 질문' 포함, 3~5절 공통 규칙은 그대로). 섹션 id는 영문 소문자(`funding`, `rates` 등).
-- `indicators.json`: daily-market 스킬로 확인한 지표만 넣는다.
+- `indicators.json`: 템플릿의 기본 9종에서 시작해 daily-market 스킬로 추가·삭제한다(새로 넣는 지표는 원천 값 대조 필수).
 
 ## 4. 보여 주고 확인 → 사이트에 올리기
 아래 표와 지표 목록을 짧게 보여 주고 "이대로 갈까요?"를 묻는다. 고칠 점을 반영한 뒤:

@@ -23,7 +23,7 @@ DATA = ROOT / "data"
 WEEKDAYS = "월화수목금토일"
 DATE_MARK = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.\(([월화수목금토일])\)")
 META_KEYS = ["id", "name", "cover_word", "description", "frequency_label", "category", "team",
-             "news_title", "data_tab", "kakao_api", "contact_email"]
+             "news_title", "data_tab", "telegram", "contact_email"]
 
 
 def parse_dt(s: str) -> datetime:
