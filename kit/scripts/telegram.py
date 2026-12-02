@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""텔레그램 채널 발송 — 오늘 호를 평일 받는 시각(newsletter.yaml schedule.send_at, 기본 08:00)에 채널에 게시한다. (키트 v1.1, GitHub 자동 실행 telegram.yml이 실행)
+"""텔레그램 채널 발송 — 오늘 호를 평일 받는 시각(newsletter.yaml schedule.send_at, 기본 08:00)에 채널에 게시한다. (GitHub 자동 실행 telegram.yml이 실행)
 
 사용법 (사이트 저장소 폴더 안에서)
   python3 kit/scripts/telegram.py                 자동 실행용: 점검 → 발송 판단 → 받는 시각까지 대기 → 게시(또는 수정) → 기록

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""사이트에 올리기 — 파일을 커밋해 main에 푸시하고, GitHub Pages 반영이 끝났는지 확인한다. (키트 v1.0, bundle.py 대신)
+"""사이트에 올리기 — 파일을 커밋해 main에 푸시하고, GitHub Pages 반영이 끝났는지 확인한다.
 
 사용법 (사이트 저장소 폴더 안에서)
   python3 kit/scripts/publish.py --message "2026-12-02 제3호" data/issues/2026-12-02.json data/index.json data/meta.json

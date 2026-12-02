@@ -22,7 +22,6 @@ schedule:
   days: [mon, tue, wed, thu, fri]
   publish_at: "07:10"          # Claude 예약 작업이 작성 시작
   send_at: "08:00"             # 텔레그램 채널 게시 (GitHub Actions)
-  market_at: "06:20"           # 지표 수집 (GitHub Actions)
   skip_kr_holidays: true
 
 collection_window: "전일 07:00 ~ 당일 07:00 (KST)"

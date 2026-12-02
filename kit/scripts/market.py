@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""주요 시장 지표 — Claude가 원천에서 직접 읽은 값을 검사해 data/market.json에 합친다. (키트 v1.2)
+"""주요 시장 지표 — Claude가 원천에서 직접 읽은 값을 검사해 data/market.json에 합친다.
 
 값은 Claude가 매일 아침 발행 때(daily-run) 원천을 직접 읽어 모은다. 이 스크립트는 네트워크를 쓰지 않고,
 ① 읽을 주소를 만들고 ② 읽은 값을 검사해 합치고 ③ 현황을 보여 준다.
@@ -175,6 +175,9 @@ def merge(path: str, fresh_start: bool = False) -> int:
     hana = fresh.get("_hana") if "_hana" in fresh else cur.get("hana")
     if hana and any(i["id"] == "hana3y" for i in out):
         mk["hana"] = hana
+    same = {k: v for k, v in mk.items() if k != "updated_at"} == {k: v for k, v in cur.items() if k != "updated_at"}
+    if same and cur.get("updated_at"):
+        mk["updated_at"] = cur["updated_at"]   # 값이 그대로면 파일도 그대로(불필요한 커밋 방지)
     MARKET.write_text(json.dumps(mk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     status(mk)
     for p in problems:
