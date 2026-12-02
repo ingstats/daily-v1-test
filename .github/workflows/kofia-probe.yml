@@ -1,4 +1,4 @@
-# 임시 점검: GitHub 실행기에서 금융투자협회 채권정보센터 공개 화면이 열리는지 (확인 후 삭제)
+# 임시 점검: GitHub 실행기에서 채권 평가 공개 사이트들이 열리는지 (확인 후 삭제)
 name: 금투협 접속 점검
 on:
   push:
@@ -14,10 +14,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: 접속
         run: |
-          mkdir -p work
-          for u in "https://www.kofiabond.or.kr/" "https://www.kofiabond.or.kr/html/MAIN.html" "https://www.kofiabond.or.kr/websquare/websquare.html?w2xPath=/xml/main.xml"; do
-            echo "$u $(curl -sS -L -o /dev/null -m 30 -w '%{http_code} %{time_total}s %{remote_ip}' "$u" 2>&1)" >> work/probe.txt
+          : > work.txt
+          for u in "https://www.bond.co.kr/conts/10075" "https://apis.data.go.kr/1160100/service/GetBondIssuInfoService/getBondBasiInfo" "https://freesis.kofia.or.kr/" "https://www.kofia.or.kr/" "https://data.krx.co.kr/" "https://dis.kofia.or.kr/" "https://opendart.fss.or.kr/" "https://dart.fss.or.kr/" "https://www.nicepricing.co.kr/" "https://www.koreaap.com/"; do
+            echo "$u $(curl -sS -L -o /dev/null -m 20 -w '%{http_code} %{time_total}s' "$u" 2>&1 | tail -1)" >> work.txt
           done
-          cat work/probe.txt
+          cat work.txt
           git config user.name "team-daily-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp work/probe.txt data/probe.txt && git add data/probe.txt && git commit -q -m "금투협 접속 점검 결과" && git push -q origin HEAD:main
+          cp work.txt data/probe.txt && git add data/probe.txt && git commit -q -m "접속 점검 결과 2" && git push -q origin HEAD:main
