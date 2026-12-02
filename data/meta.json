@@ -8,6 +8,7 @@
  "news_title": "주요 동향",
  "data_tab": false,
  "telegram": "",
+ "send_at": "08:00",
  "web_url": "https://ingstats.github.io/daily-v1-test",
  "hub_url": ""
 }

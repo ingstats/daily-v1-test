@@ -1,7 +1,7 @@
 # 하나캐피탈 팀 데일리 키트 (AX추진TFT) — v1.1.0
 
 교육생이 Claude 데스크톱 앱에서 `/daily-start` 한 줄로 시작하면, Claude가 이 키트의 스킬을 따라
-팀 맞춤 뉴스 사이트(GitHub Pages)와 평일 08:00 텔레그램 채널 배포까지 만듭니다. AX Daily Report(axdaily.site)를 일반화했습니다.
+팀 맞춤 뉴스 사이트(GitHub Pages)와 평일 텔레그램 채널 배포(받는 시각은 팀이 고름, 기본 08:00)까지 만듭니다. AX Daily Report(axdaily.site)를 일반화했습니다.
 
 ## 배포
 - 이 폴더(`kit/`)가 Claude 플러그인 **hana-daily-kit**입니다. 조직 동기화는 비공개 저장소만 받으므로, 비공개 저장소 `ingstats/hana-axile-plugins`의
@@ -28,8 +28,10 @@
 | 시각 | 누가 | 하는 일 |
 |---|---|---|
 | 06:20 | GitHub Actions(market.yml) | 지표 수집 → data/market.json 커밋 (07:50 다시 수집: AX Daily 원천 지표 반영) |
-| 07:10 | Claude 예약 작업 | 기사 검색·선정·요약 → 검사 → 사이트 저장소에 바로 커밋 → Pages 반영 확인 |
-| 08:00 | GitHub Actions(telegram.yml) | 오늘 호가 올라오면 08:00까지 기다렸다가 텔레그램 채널에 게시, 실패 시 GitHub 메일 |
+| 07:10 (받는 시각 50분 전) | Claude 예약 작업 | 기사 검색·선정·요약 → 검사 → 사이트 저장소에 바로 커밋 → Pages 반영 확인 |
+| 08:00 (받는 시각) | GitHub Actions(telegram.yml) | 오늘 호가 올라오면 받는 시각까지 기다렸다가 텔레그램 채널에 게시, 실패 시 GitHub 메일 |
+
+받는 시각은 기획 대화에서 묻고 newsletter.yaml `schedule.send_at` 하나로 정합니다(평일 07:00~18:00). 자동 발행(publish_at), 수집 기간, 사이트 문구가 함께 맞춰집니다.
 
 ## 주요 시장 지표
 - 기본 9종 = axdaily.site와 같음(국고채 3년, 여전채 3년 AA-, 여전채 스프레드, CD 91일, 하나캐피탈 발행금리, 원/달러, KOSPI, KOSDAQ, NASDAQ).
@@ -41,3 +43,4 @@
   교육생 직접 단계 5개 → 3개, 로그인 Google·카카오 디벨로퍼스 삭제, 팀원 구독은 채널 링크 '참여' 한 번.
 - 사이트: 카카오 신청 창 삭제, 「텔레그램으로 받기」 버튼(newsletter.yaml telegram이 있을 때만 보임).
 - 지표: 템플릿 indicators.json 기본 9종(빈 목록 → AX Daily와 같음), 팀별·주제별 추천표.
+- 받는 시각: 기획 대화에서 묻고(기본 08:00) 게시 시각·자동 발행·사이트 문구에 반영.

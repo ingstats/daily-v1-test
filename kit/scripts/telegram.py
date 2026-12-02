@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""텔레그램 채널 발송 — 오늘 호를 평일 08:00에 채널에 게시한다. (키트 v1.1, GitHub 자동 실행 telegram.yml이 실행)
+"""텔레그램 채널 발송 — 오늘 호를 평일 받는 시각(newsletter.yaml schedule.send_at, 기본 08:00)에 채널에 게시한다. (키트 v1.1, GitHub 자동 실행 telegram.yml이 실행)
 
 사용법 (사이트 저장소 폴더 안에서)
-  python3 kit/scripts/telegram.py                 자동 실행용: 점검 → 발송 판단 → 08:00까지 대기 → 게시(또는 수정) → 기록
+  python3 kit/scripts/telegram.py                 자동 실행용: 점검 → 발송 판단 → 받는 시각까지 대기 → 게시(또는 수정) → 기록
   python3 kit/scripts/telegram.py --check         봇·채널 점검만 하고 기록
   python3 kit/scripts/telegram.py --preview [날짜] 게시 문구 미리 보기(네트워크 사용 안 함, Claude 작업 공간에서 사용)
 
@@ -15,7 +15,7 @@
 
 발송 규칙
   - 오늘(KST) 날짜의 정식 발행호(status final)가 있을 때만 보냄
-  - 평일: send_at(08:00)부터 10:00 사이에 보냄. 08:00 전에 발행되면 08:00까지 기다렸다가 게시
+  - 평일: send_at부터 2시간 안에 보냄. send_at 전에 발행되면 send_at까지 기다렸다가 게시
   - 설치 첫날(게시 기록 없음): 06:00~22:00이면 요일과 관계없이 바로 게시
   - 오늘 이미 게시했는데 내용이 바뀌면(정정 발행) 새 글을 올리지 않고 기존 글을 수정
 기록: data/delivery/telegram.json (점검 결과, 날짜별 게시 번호). 자동 실행이 커밋한다.
@@ -38,7 +38,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "data").is_dir()
 STATE = ROOT / "data" / "delivery" / "telegram.json"
 KST = timezone(timedelta(hours=9))
 WEEKDAYS = "월화수목금토일"
-SEND_UNTIL = "10:00"
+SEND_GRACE_MIN = 120           # 받는 시각 뒤 이 시간 안에 발행되면 바로 게시, 넘으면 그날은 게시하지 않음
 FIRST_WINDOW = ("06:00", "22:00")
 BUTTON_TITLE = "오늘 호 보기"
 MAX_TEXT = 4096                 # 텔레그램 메시지 한도
@@ -67,8 +67,18 @@ def load_config() -> dict:
         "chat": ("" if not chat else chat if chat.startswith("-100") else "@" + chat),
         "name": y.get("name") or "팀 데일리",
         "site": (y.get("site_url") or "").rstrip("/"),
-        "send_at": str((y.get("schedule") or {}).get("send_at") or "08:00"),
+        "send_at": norm_hhmm((y.get("schedule") or {}).get("send_at") or "08:00"),
     }
+
+
+def norm_hhmm(v) -> str:
+    """'8:00'·'08:00'·480(YAML이 8:00을 분으로 읽은 경우) → '08:00'"""
+    if isinstance(v, int):
+        v = f"{v // 60}:{v % 60:02d}"
+    mt = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*", str(v))
+    if not mt or not (0 <= int(mt[1]) <= 23 and 0 <= int(mt[2]) <= 59):
+        raise SystemExit(f"문제: schedule.send_at 형식이 맞지 않습니다: {v} (예 \"08:00\")")
+    return f"{int(mt[1]):02d}:{mt[2]}"
 
 
 # ── 문구 ──────────────────────────────────────────────────────
@@ -204,8 +214,10 @@ def due(now: datetime, cfg: dict, state: dict) -> tuple[str, str]:
         return "send", "설치 첫 게시"
     if now.weekday() >= 5:
         return "skip", "주말"
-    if hhmm > SEND_UNTIL:
-        return "skip", f"발송 시한({SEND_UNTIL})이 지남"
+    h, m = map(int, cfg["send_at"].split(":"))
+    until = f"{min(23, (h * 60 + m + SEND_GRACE_MIN) // 60):02d}:{(h * 60 + m + SEND_GRACE_MIN) % 60:02d}"
+    if hhmm > until:
+        return "skip", f"발송 시한({until})이 지남"
     if hhmm < cfg["send_at"]:
         return "wait", f"{cfg['send_at']}까지 대기"
     return "send", "정시 발송"

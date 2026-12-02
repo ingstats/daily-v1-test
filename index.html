@@ -693,6 +693,10 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
   const url = tgUrl(m);
   if (!url) return;
   document.querySelectorAll('a[data-tg]').forEach(a => { a.href = url; });
+  const lede = document.querySelector('.cta-card .lede'), bub = document.querySelector('.cta-art .bub');
+  if (m.frequency_label && lede) lede.textContent = `${m.frequency_label}, 그날 호의 핵심 요약을 텔레그램 채널 알림으로 보내 드립니다.`;
+  const t = /^(\d{1,2}):(\d{2})$/.exec(String(m.send_at || ''));
+  if (t && bub) bub.textContent = `${+t[1]}시${t[2] === '00' ? '' : ' ' + (+t[2]) + '분'} 도착!`;
   document.documentElement.classList.remove('no-tg');
 }).catch(() => {});
 </script>
