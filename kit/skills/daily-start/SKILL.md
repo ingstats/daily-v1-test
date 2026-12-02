@@ -31,11 +31,12 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 - [직접] ① Claude에 GitHub 연결: add_repo로 저장소를 붙이다가 연결이 필요하다고 나오면 연결 화면을 열고 부탁한다.
 확인 기준: `https://<아이디>.github.io/<id>/`가 열리고, 저장소가 이 대화에 붙어 푸시할 수 있음.
 
-## 2. 팀 맞춤 구성 (약 15분) → daily-design + daily-market
-- 답할 질문·섹션을 정하고, 주요 시장 지표는 **기본 9종(AX Daily와 같음)**을 보여 준 뒤 팀에 맞는 추가·삭제를 추천한다.
+## 2. 팀 맞춤 구성 (약 25분) → daily-design + daily-market
+- 답할 질문·섹션을 정하고, 주요 시장 지표는 **기본 6종**을 보여 준 뒤 팀에 맞는 추가·삭제를 추천한다.
 - **평일 몇 시에 받고 싶은지** 묻는다(기본 08:00). 자동 발행 시각(받는 시각 50분 전)과 사이트 문구가 함께 정해진다.
-- newsletter.yaml·editorial.md·indicators.json을 **바로 사이트에 올린다**(publish.py). indicators.json이 올라가면 GitHub Actions가 지표 1년치를 자동으로 채운다(약 1분).
-확인 기준: 사이트 제목이 우리 팀 이름으로 바뀌고 '주요 시장 지표'가 보임.
+- 지표가 정해지면 Claude가 원천(ECOS·FRED)에서 **1년치를 직접 읽어** data/market.json을 새로 만든다(daily-market 5절, 약 10분). 읽는 동안 교육생에게 "한국은행·미국 연준 자료를 1년치 읽는 중이에요(약 10분)"라고 알린다.
+- newsletter.yaml·editorial.md·indicators.json·data/market.json을 **바로 사이트에 올린다**(publish.py).
+확인 기준: 사이트 제목이 우리 팀 이름으로 바뀌고 '주요 시장 지표'에 1년 추이가 보임.
 **여기서 한 번 멈춘다.** 사이트 주소, 답할 질문, 섹션 표, 지표 목록, 받는 시각을 보여 주고 "텔레그램 채널 연결로 넘어갈까요?"라고 묻는다.
 
 ## 3. 텔레그램 채널 연결 (약 10분) → daily-telegram
@@ -53,14 +54,14 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 
 ## 5. 평일 자동 운영 (약 3분) → daily-schedule
 확인 기준: 예약 작업 「<name> 발행」 1개 등록, 다음 평일 publish_at 실행 시각 표시, 자동 승인 여부 확인.
-**마지막에** 사이트 주소, 채널 주소, 예약 작업 다음 실행 시각, 매일 흐름(06:20 지표 → publish_at 발행 → send_at 텔레그램)을 정리해 보여 준다.
+**마지막에** 사이트 주소, 채널 주소, 예약 작업 다음 실행 시각, 매일 흐름(publish_at 지표 읽기·기사 작성·발행 → send_at 텔레그램)을 정리해 보여 준다.
 그리고 한 줄로 알린다: "axdaily.site처럼 고유 주소로 열고 싶으면 '도메인 연결해 줘'라고 말해 주세요(도메인 구입 비용이 듭니다)." → daily-domain
 
 ## 이어하기 — 실제 상태로 판단
 | 단계 | 확인 방법 |
 |---|---|
 | 1 | github.com/<아이디>/<id> 존재, Settings › Pages에 주소 표시, add_repo(push)로 붙음 |
-| 2 | 저장소 newsletter.yaml의 id·name이 팀 값, editorial.md에 '답할 질문' |
+| 2 | 저장소 newsletter.yaml의 id·name이 팀 값, editorial.md에 '답할 질문', `market.py status`에서 지표마다 약 250일 |
 | 3 | newsletter.yaml `telegram` 값, data/delivery/telegram.json `check.ok` |
 | 4 | data/index.json에 이 뉴스레터 id의 호, telegram.json `posts` |
 | 5 | 예약 작업 목록(list_triggers)에 '<name> 발행' |

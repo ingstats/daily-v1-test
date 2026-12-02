@@ -19,11 +19,10 @@ description: 팀 데일리 뉴스의 기획 대화 — 독자·소식·관심사
 4. 섹션마다 꼭 들어가야 할 회사·제도·단어는? → 검색 키워드
 5. 빼고 싶은 기사는? (하나캐피탈 자사 기사 포함 여부를 꼭 묻는다) → 제외
 6. 시사점은 어떤 관점으로? → 시사점 관점
-7. 주요 시장 지표 → daily-market 스킬: 기본 9종(AX Daily와 같음)을 보여 주고, 팀·답할 질문에 맞춰 추가·삭제를 추천해 고르게 한다
+7. 주요 시장 지표 → daily-market 스킬: 기본 6종(국고채 3년·CD·원/달러·KOSPI·KOSDAQ·NASDAQ)을 보여 주고, 팀·답할 질문에 맞춰 추가·삭제를 추천해 고르게 한다
 8. **평일 몇 시에 받고 싶나요?** → 받는 시각(send_at). AskUserQuestion이 있으면 선택지로 묻는다: 오전 7시 30분 / 오전 8시(기본, AX Daily와 같음) / 오전 9시 / 직접 입력.
    - 고를 수 있는 범위: 평일 07:00~18:00, 10분 단위. 주말·공휴일에는 발행하지 않는다.
    - 출근 전에 보려면 08:00 이전, 아침 회의 자료로 쓰려면 회의 30분 전을 권한다.
-   - 08:00보다 이르면 금융투자협회 원천 지표(여전채 등)가 전날 값으로 보일 수 있다고 한 줄 알린다(AX Daily가 07시 무렵 갱신).
 
 ## 3. 파일 만들기 (작업 폴더 = daily-github 3절에서 clone한 사이트 저장소)
 - `newsletter.yaml`: id(영문 소문자, 예 `finance-daily`, 1단계 저장소 이름과 같게), name(예 `재무팀 데일리`), cover_word, description, team(`하나캐피탈 ○○팀`), news_title, guardrails.exclude_terms.
@@ -36,12 +35,12 @@ description: 팀 데일리 뉴스의 기획 대화 — 독자·소식·관심사
   | `frequency_label`·`description` | 사이트 문구 | `평일 오전 9시`, `…평일 오전 9시에 정리합니다.` |
   site_url·github_repo는 1단계 값, telegram은 텔레그램 연결 단계에서 채운다.
 - `editorial.md`: 템플릿의 1~2절만 채운다(1절 '이 뉴스레터가 답할 질문' 포함, 3~5절 공통 규칙은 그대로). 섹션 id는 영문 소문자(`funding`, `rates` 등).
-- `indicators.json`: 템플릿의 기본 9종에서 시작해 daily-market 스킬로 추가·삭제한다(새로 넣는 지표는 원천 값 대조 필수).
+- `indicators.json`: 템플릿의 기본 6종에서 시작해 daily-market 스킬로 추가·삭제한다(새로 넣는 지표는 원천 값 대조 필수).
 
 ## 4. 보여 주고 확인 → 사이트에 올리기
 아래 표와 지표 목록을 짧게 보여 주고 "이대로 갈까요?"를 묻는다. 고칠 점을 반영한 뒤:
 `python3 kit/scripts/build.py --meta` → `python3 kit/scripts/publish.py --message "팀 맞춤 설정" newsletter.yaml editorial.md indicators.json data/meta.json`
-사이트 제목이 팀 이름으로 바뀌고, 약 1분 뒤 GitHub Actions가 지표를 채운다.
+사이트 제목이 팀 이름으로 바뀐다. 지표 1년치는 daily-market 5절로 채운다.
 
 | 답할 질문 | 섹션 | 대표 키워드 | 시사점 관점 |
 |---|---|---|---|

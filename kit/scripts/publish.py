@@ -8,7 +8,7 @@
 
 올릴 수 있는 경로: data/*.json, data/issues/*.json, indicators.json, newsletter.yaml, editorial.md, index.html, CNAME(고유 주소)
 - 자료 파일을 먼저, 발행 목록(data/index.json)을 함께 한 커밋으로 올린다.
-- 푸시가 앞선 커밋(예: 06:20 지표 수집) 때문에 거절되면 rebase 후 다시 푸시(최대 3번).
+- 푸시가 앞선 커밋(예: 텔레그램 발송 기록) 때문에 거절되면 rebase 후 다시 푸시(최대 3번).
 - 푸시 뒤 'pages build and deployment' 실행을 최대 6분 기다려 결과를 알린다.
 종료 코드: 0 반영 완료(또는 바뀐 것 없음), 1 푸시 실패, 2 푸시는 됐으나 Pages 반영 실패·확인 불가
 """

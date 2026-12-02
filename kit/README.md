@@ -1,4 +1,4 @@
-# 하나캐피탈 팀 데일리 키트 (AX추진TFT) — v1.1.0
+# 하나캐피탈 팀 데일리 키트 (AX추진TFT) — v1.2.0
 
 교육생이 Claude 데스크톱 앱에서 `/daily-start` 한 줄로 시작하면, Claude가 이 키트의 스킬을 따라
 팀 맞춤 뉴스 사이트(GitHub Pages)와 평일 텔레그램 채널 배포(받는 시각은 팀이 고름, 기본 08:00)까지 만듭니다. AX Daily Report(axdaily.site)를 일반화했습니다.
@@ -14,7 +14,7 @@
 | 폴더 | 내용 |
 |---|---|
 | skills/ | 스킬 9종 — daily-start(전체 진행), daily-github, daily-design, daily-market, daily-telegram, daily-run, daily-schedule, daily-domain(고유 주소, 선택), daily-extend(시연) |
-| scripts/ | build.py(발행 검사), publish.py(커밋·푸시·Pages 확인), market.py(지표 수집), telegram.py(채널 게시·점검·미리 보기) |
+| scripts/ | build.py(발행 검사), publish.py(커밋·푸시·Pages 확인), market.py(지표 주소·검사·병합), telegram.py(채널 게시·점검·미리 보기) |
 | schema/ | 발행물 규격 v2 |
 
 - 템플릿 저장소: https://github.com/ingstats/daily-template — 교육생 사이트는 이 템플릿으로 만듭니다.
@@ -27,20 +27,24 @@
 ## 평일 흐름
 | 시각 | 누가 | 하는 일 |
 |---|---|---|
-| 06:20 | GitHub Actions(market.yml) | 지표 수집 → data/market.json 커밋 (07:50 다시 수집: AX Daily 원천 지표 반영) |
-| 07:10 (받는 시각 50분 전) | Claude 예약 작업 | 기사 검색·선정·요약 → 검사 → 사이트 저장소에 바로 커밋 → Pages 반영 확인 |
+| 07:10 (받는 시각 50분 전) | Claude 예약 작업 | 지표 읽기(ECOS·FRED) → 기사 검색·선정·요약 → 검사 → 사이트 저장소에 바로 커밋 → Pages 반영 확인 |
 | 08:00 (받는 시각) | GitHub Actions(telegram.yml) | 오늘 호가 올라오면 받는 시각까지 기다렸다가 텔레그램 채널에 게시, 실패 시 GitHub 메일 |
 
 받는 시각은 기획 대화에서 묻고 newsletter.yaml `schedule.send_at` 하나로 정합니다(평일 07:00~18:00). 자동 발행(publish_at), 수집 기간, 사이트 문구가 함께 맞춰집니다.
 
 ## 주요 시장 지표
-- 기본 9종 = axdaily.site와 같음(국고채 3년, 여전채 3년 AA-, 여전채 스프레드, CD 91일, 하나캐피탈 발행금리, 원/달러, KOSPI, KOSDAQ, NASDAQ).
-- ECOS·Yahoo 원천은 직접 받고, 금융투자협회 원천 3종은 AX Daily 저장소(ingstats/axdaily)의 data/market.json에서 받습니다(market.py `axdaily`).
+- 기본 6종: 국고채 3년, CD 91일, 원/달러, KOSPI, KOSDAQ(한국은행 ECOS), NASDAQ(미국 연준 FRED).
+- Claude가 아침 발행 때 원천을 직접 읽고 market.py가 검사·병합합니다. 설치 때 1년치도 Claude가 읽습니다. API 키·자동 실행·PC가 필요 없습니다.
+- 금융투자협회 원천(여전채 AA-·여전채 스프레드·하나캐피탈 발행금리)은 해외 서버 접속을 막아 자동 수집이 불가능해 넣지 않았습니다.
 - 팀·관심 주제별 추가·삭제 추천: skills/daily-market/sources.md 3절.
+
+## v1.2에서 바뀐 점 (v1.1 대비)
+- 지표 수집을 GitHub Actions(market.yml)·AX Daily 저장소 참조에서 Claude 직접 수집(ECOS·FRED)으로 바꿈. market.yml 삭제.
+- 기본 지표 9종 → 6종(금융투자협회 3종 제외), NASDAQ 원천 Yahoo → FRED.
 
 ## v1.1에서 바뀐 점 (v1.0 대비)
 - 배포 수단을 카카오톡에서 텔레그램 채널로 바꿈. Google Apps Script(Code.gs)·카카오 디벨로퍼스 앱·kakao.py·daily-kakao 스킬 삭제.
   교육생 직접 단계 5개 → 3개, 로그인 Google·카카오 디벨로퍼스 삭제, 팀원 구독은 채널 링크 '참여' 한 번.
 - 사이트: 카카오 신청 창 삭제, 「텔레그램으로 받기」 버튼(newsletter.yaml telegram이 있을 때만 보임).
-- 지표: 템플릿 indicators.json 기본 9종(빈 목록 → AX Daily와 같음), 팀별·주제별 추천표.
+- 지표: 템플릿 indicators.json 기본값(빈 목록 → 기본 지표), 팀별·주제별 추천표.
 - 받는 시각: 기획 대화에서 묻고(기본 08:00) 게시 시각·자동 발행·사이트 문구에 반영.
