@@ -63,14 +63,15 @@ def urls(days: int) -> list:
         if f.get("type") == "ecos":
             cyc = f.get("cycle", "D")
             fmt = (lambda s: s[:4] + s[5:7]) if cyc == "M" else (lambda s: s.replace("-", ""))
-            step = 300 if cyc == "M" else 13          # 시험용 키는 한 번에 10건 → 14일(영업일 10일 이하)씩 나눈다
+            # 시험용 키는 한 번에 10건 → 영업일 지표는 14일(영업일 10일 이하)씩, 주말에도 값이 있는 지표(calendar)는 10일씩
+            step = 300 if cyc == "M" else (9 if f.get("calendar") else 13)
             s = start
             while s <= end:
                 e = min(shift(s, step), end)
                 out.append({"id": d["id"], "url": "/".join([
                     "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10",
                     f["table"], cyc, fmt(s), fmt(e), f["item"]]),
-                    "how": "row마다 TIME(YYYYMMDD, 월간은 YYYYMM→그 달 1일)과 DATA_VALUE"})
+                    "how": "첫 줄에 list_total_count, 이어서 row마다 TIME,DATA_VALUE. 받은 줄 수가 list_total_count와 다르면 다시 읽기"})
                 s = shift(e, 1)
         elif f.get("type") == "fred":
             step = 31                                  # 한 번에 한 달치 — WebFetch가 줄을 빠뜨리지 않도록
@@ -113,6 +114,9 @@ def clean(rows) -> list:
 
 def merge(path: str, fresh_start: bool = False) -> int:
     cfg, cur = load_cfg(), ({"indicators": []} if fresh_start else load_market())
+    if cur.get("sample"):
+        print("문제: data/market.json은 템플릿 샘플 값입니다. 설치 때처럼 1년치를 새로 읽어 --fresh로 합치세요(daily-market 5절).")
+        return 1
     fresh = json.loads(Path(path).read_text(encoding="utf-8"))
     old = {i["id"]: i for i in cur.get("indicators", [])}
     t, cut = today(), shift(today(), -KEEP_DAYS)
@@ -187,17 +191,42 @@ def merge(path: str, fresh_start: bool = False) -> int:
 
 # ── 3. 현황 ────────────────────────────────────────────────
 
+def gaps(mk: dict) -> dict:
+    """같은 ECOS 통계표의 일간 지표끼리 날짜를 맞춰(예 국고채·CD, KOSPI·KOSDAQ), 짝 지표에는 있는데 빠진 날짜를 찾는다.
+    WebFetch가 한 줄을 빠뜨린 경우를 잡기 위함. 짝이 없는 지표는 검사하지 않는다."""
+    cfg = {d["id"]: d.get("fetch") or {} for d in load_cfg().get("indicators", [])}
+    groups = {}
+    for i in mk.get("indicators", []):
+        f = cfg.get(i["id"], {})
+        if f.get("type") == "ecos" and f.get("cycle", "D") == "D" and not f.get("calendar") and i.get("series"):
+            groups.setdefault(f["table"], []).append(i)
+    out = {}
+    for members in groups.values():
+        for i in members:
+            own = {d for d, _ in i["series"]}
+            first, last = i["series"][0][0], i["series"][-1][0]
+            peers = set().union(*[{d for d, _ in j["series"]} for j in members if j is not i]) if len(members) > 1 else set()
+            miss = sorted(d for d in peers if first <= d <= last and d not in own)
+            if miss:
+                out[i["id"]] = miss
+    return out
+
+
 def status(mk: dict | None = None) -> int:
     mk = mk or load_market()
+    if mk.get("sample"):
+        print("※ 템플릿 샘플 값입니다(1년치를 새로 읽기 전).")
     t = date.fromisoformat(today())
-    stale = 0
+    bad = 0
+    holes = gaps(mk)
     for i in mk.get("indicators", []):
         s = i.get("series") or []
         last = s[-1] if s else None
         old = last and (t - date.fromisoformat(last[0])).days > (40 if i.get("kind") == "event" else 6)
-        stale += bool(old) or not last
-        print(f"{i['id']:8} {i['label']:<18} {('%s %s' % tuple(last)) if last else '없음':<22} {len(s):>3}일{'  ← 오래됨' if old else ''}")
-    return 1 if stale else 0
+        bad += bool(old) or not last or i["id"] in holes
+        note = ("  ← 오래됨" if old else "") + (f"  ← 빠진 날짜 {', '.join(holes[i['id']][:5])}" if i["id"] in holes else "")
+        print(f"{i['id']:8} {i['label']:<18} {('%s %s' % tuple(last)) if last else '없음':<22} {len(s):>3}일{note}")
+    return 1 if bad else 0
 
 
 def main(argv: list) -> int:

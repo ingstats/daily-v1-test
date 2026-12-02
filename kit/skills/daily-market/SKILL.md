@@ -42,10 +42,13 @@ description: 팀 데일리 사이트의 주요 시장 지표를 정하고 모을
   change: 금리 `bp`, 지수·가격 `pct`, 환율 `abs`. 월간 지표는 `note`에 "월 기준". 검사 한도(lo·hi·jump·jump_pct)는 sources.md 값을 따른다.
 - 삭제: 그 항목 한 줄을 지운다. 다음 merge 때 market.json에서도 빠진다.
 - **1년치 채우기** (설치 때, 또는 지표를 추가했을 때 그 지표만):
-  1. `python3 kit/scripts/market.py urls --days 370` → 주소마다 WebFetch(한 번에 여러 개씩 불러도 된다). 프롬프트는 daily-run 2-1절과 같다.
+  - 설치 때는 **반드시 6종 모두 1년치를 새로 읽는다.** 템플릿의 data/market.json은 화면 예시용 샘플(`"sample": true`)이라 날짜가 오래됐고 출처도 다르다. 값이 맞아 보여도 이어 쓰지 않는다. `merge`는 샘플 파일에 `--fresh` 없이 합치는 것을 거절한다.
+  1. `python3 kit/scripts/market.py urls --days 370` → 주소마다 WebFetch(한 번에 여러 개씩 불러도 된다). 프롬프트와 줄 수 확인은 daily-run 2-1절과 같다.
+     주소는 market.py가 만든 것을 그대로 쓴다(기간을 임의로 바꾸지 않는다). 기준금리처럼 주말에도 값이 있는 지표는 market.py가 10일씩 나눠 준다(fetch `"calendar": true`).
      설치 때는 기본 6종 기준 약 147번(ECOS 지표당 27번, FRED 12번), 10분 안팎.
   2. 값을 `work/market-in.json`에 `{"<id>": [["YYYY-MM-DD", 값], ...]}`로 적는다.
   3. 설치 때는 `python3 kit/scripts/market.py merge work/market-in.json --fresh`(템플릿 샘플 값을 버리고 새로 만듦), 지표 추가 때는 `--fresh` 없이.
-  4. '문제:' 줄이 있으면 그 주소를 다시 읽어 고친다. `python3 kit/scripts/market.py status`로 지표별 일수(약 250일)를 확인한다.
+  4. '문제:' 줄이 있으면 그 주소를 다시 읽어 고친다. `python3 kit/scripts/market.py status`로 지표별 일수(약 250일)와 **빠진 날짜**를 확인하고, 빠진 날짜가 있으면 그 구간 주소를 다시 읽어 합친다. 다른 지표 값으로 빈칸을 채우지 않는다.
+  5. WebFetch가 승인을 요청하면 교육생에게 "한국은행·미국 연준 자료를 읽으려면 승인이 필요해요. 허용해 주세요"라고 부탁한다. 답이 없어 건너뛴 지표가 있으면 마지막 정리에 적는다.
 - 올리기: `python3 kit/scripts/publish.py --message "지표 변경" indicators.json data/market.json`
 - 확인 기준: 사이트 '주요 시장 지표'에 고른 지표와 1년 추이가 보임.

@@ -18,7 +18,7 @@ Yahoo Finance·네이버 금융은 Claude의 자동 읽기를 막고, 금융투�
 ```json
 {"id": "kr10y", "label": "국고채 10년", "group": "금리", "unit": "%", "decimals": 3, "change": "bp", "source": "한국은행 경제통계시스템(ECOS)", "fetch": {"type": "ecos", "table": "817Y002", "item": "010210000", "cycle": "D"}, "lo": 0.1, "hi": 15, "jump": 0.5}
 {"id": "aa3y", "label": "회사채 3년(AA-)", "group": "금리", "unit": "%", "decimals": 3, "change": "bp", "source": "한국은행 경제통계시스템(ECOS)", "fetch": {"type": "ecos", "table": "817Y002", "item": "010300000", "cycle": "D"}, "lo": 0.1, "hi": 15, "jump": 0.5}
-{"id": "base", "label": "한국은행 기준금리", "group": "금리", "unit": "%", "decimals": 2, "change": "bp", "source": "한국은행 경제통계시스템(ECOS)", "fetch": {"type": "ecos", "table": "722Y001", "item": "0101000", "cycle": "D"}, "lo": 0, "hi": 15, "jump": 1}
+{"id": "base", "label": "한국은행 기준금리", "group": "금리", "unit": "%", "decimals": 2, "change": "bp", "source": "한국은행 경제통계시스템(ECOS)", "fetch": {"type": "ecos", "table": "722Y001", "item": "0101000", "cycle": "D", "calendar": true}, "lo": 0, "hi": 15, "jump": 1}
 {"id": "jpykrw", "label": "원/100엔 환율", "group": "환율", "unit": "원", "decimals": 2, "change": "abs", "source": "한국은행 경제통계시스템(ECOS)", "fetch": {"type": "ecos", "table": "731Y001", "item": "0000002", "cycle": "D"}, "lo": 300, "hi": 3000, "jump_pct": 5}
 {"id": "eurkrw", "label": "원/유로 환율", "group": "환율", "unit": "원", "decimals": 2, "change": "abs", "source": "한국은행 경제통계시스템(ECOS)", "fetch": {"type": "ecos", "table": "731Y001", "item": "0000003", "cycle": "D"}, "lo": 500, "hi": 4000, "jump_pct": 5}
 {"id": "cpi", "label": "소비자물가지수", "group": "물가", "unit": "", "decimals": 2, "change": "pct", "source": "한국은행 경제통계시스템(ECOS)", "note": "월 기준(2020=100)", "fetch": {"type": "ecos", "table": "901Y009", "item": "0", "cycle": "M"}, "lo": 50, "hi": 300, "jump_pct": 5}
@@ -45,6 +45,7 @@ FRED 후보를 넣을 때는 indicators.json `sources`에 해당 줄도 넣는�
 - 금융투자협회 원천(여전채 금리·하나캐피탈 발행금리 등)은 Claude가 자동으로 읽을 수 없어 넣지 않는다.
 - 금 가격·필라델피아 반도체지수처럼 자동으로 읽을 원천이 없는 지표는 넣지 않는다.
 - 월간 지표(cpi)는 사이트 추이가 월 단위로 표시된다.
+- 기준금리(base)처럼 주말·공휴일에도 값이 있는 ECOS 일간 지표는 fetch에 `"calendar": true`를 넣는다(10일씩 나눠 읽음). 새 ECOS 일간 지표를 넣을 때 4절 대조에서 주말 날짜가 나오면 이 표시를 넣는다.
 
 ## 3. 추천표 (기획 대화 7번에서 '추가 후보 2~4개 + 빼도 되는 지표'를 고를 때)
 ### 팀별

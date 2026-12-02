@@ -22,11 +22,13 @@ description: 팀 데일리 오늘 호를 작성·검사해 사이트 저장소�
 
 ## 2-1. 주요 시장 지표 읽기 (약 2분)
 1. `python3 kit/scripts/market.py urls` → 한 줄에 하나씩 {id, url, how}. 주소마다 WebFetch를 부른다(여러 개를 한 번에 불러도 된다). 프롬프트:
-   "모든 행을 한 줄에 하나씩 원문 그대로 출력하라. ECOS는 `TIME,DATA_VALUE`, CSV는 `날짜,값`. 반올림·생략·설명 금지."
+   "모든 행을 한 줄에 하나씩 원문 그대로 출력하라. ECOS는 첫 줄에 list_total_count, 이어서 `TIME,DATA_VALUE`. CSV는 `날짜,값`. 반올림·생략·설명 금지."
+   ECOS에서 받은 줄 수가 list_total_count와 다르면 그 주소를 한 번 더 읽는다(WebFetch가 줄을 빠뜨리는 경우가 있음).
 2. 받은 값을 `work/market-in.json`에 `{"<id>": [["YYYY-MM-DD", 값], ...]}`로 적는다(ECOS TIME 20261201 → 2026-12-01, 월간 202611 → 2026-11-01, FRED 값 '.'은 버림). 값은 받은 글자 그대로 옮긴다.
 3. `python3 kit/scripts/market.py merge work/market-in.json` → '문제:' 줄이 있으면 그 지표는 이전 값이 유지된다. 보고에 적고 발행은 계속한다.
    (이미 있는 날짜의 값이 다르다는 문제가 나오면 그 주소를 한 번 더 읽어 확인하고, 그래도 다르면 고치지 않고 보고한다.)
-WebFetch가 거절되거나 실패한 지표는 건너뛰고 보고에 적는다.
+4. `python3 kit/scripts/market.py status` → '빠진 날짜'가 있으면 그 날짜가 들어간 주소를 다시 읽어 2~3번을 한 번 더 한다. 그래도 남으면 보고에 적는다.
+WebFetch가 거절되거나 승인을 기다리게 되면(무인 실행에서는 답할 사람이 없음) 그 지표는 건너뛰고 보고에 적는다. 다음 날 최근 2주치를 다시 읽으므로 하루 빠진 값은 채워진다.
 
 ## 3. 수집 기간
 newsletter.yaml `collection_window` 기준(기본 07:00). 끝 = 오늘 그 시각 KST, 시작 = 직전 호의 `collection_window.to`(이 뉴스레터 id의 호가 없으면 직전 평일 그 시각).
