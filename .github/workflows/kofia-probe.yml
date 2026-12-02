@@ -1,0 +1,23 @@
+# 임시 점검: GitHub 실행기에서 금융투자협회 채권정보센터 공개 화면이 열리는지 (확인 후 삭제)
+name: 금투협 접속 점검
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/kofia-probe.yml]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 접속
+        run: |
+          mkdir -p work
+          for u in "https://www.kofiabond.or.kr/" "https://www.kofiabond.or.kr/html/MAIN.html" "https://www.kofiabond.or.kr/websquare/websquare.html?w2xPath=/xml/main.xml"; do
+            echo "$u $(curl -sS -L -o /dev/null -m 30 -w '%{http_code} %{time_total}s %{remote_ip}' "$u" 2>&1)" >> work/probe.txt
+          done
+          cat work/probe.txt
+          git config user.name "team-daily-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp work/probe.txt data/probe.txt && git add data/probe.txt && git commit -q -m "금투협 접속 점검 결과" && git push -q origin HEAD:main
