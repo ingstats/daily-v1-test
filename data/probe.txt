@@ -1,0 +1,6 @@
+https://www.kofiabond.or.kr/ curl: (28) Connection timed out after 30002 milliseconds
+000 30.002019s 
+https://www.kofiabond.or.kr/html/MAIN.html curl: (28) Connection timed out after 30002 milliseconds
+000 30.002067s 
+https://www.kofiabond.or.kr/websquare/websquare.html?w2xPath=/xml/main.xml curl: (28) Connection timed out after 30001 milliseconds
+000 30.001708s 
