@@ -34,6 +34,7 @@ axdaily.site처럼 사이트를 자기 주소로 여는 기능. 도메인은 **�
 3. 텔레그램 채널 설명의 사이트 주소를 새 주소로 바꾼다(텔레그램 웹 › 채널 › Edit › Description, 화면 제어).
 4. 팀원 안내 문구의 사이트 주소를 바꾼다. github.io 주소도 새 주소로 자동 이동하므로 예전 안내는 그대로 써도 열린다.
 확인 기준: `https://<새 주소>`에 오늘 호가 보이고, 다음 게시글 버튼이 새 주소로 열림.
+- 검색 제외: index.html 머리의 `<meta name="robots" content="noindex, nofollow">`는 그대로 둔다. robots.txt로 막지 않는다(막으면 검색 엔진이 noindex 표시를 읽지 못해 이미 수집된 주소가 남을 수 있음).
 
 ## 되돌리기
 Settings › Pages › Custom domain **Remove** → `site_url`을 github.io 주소로 되돌린다(1·4절 반대로). DNS 레코드는 지워도 되고 남겨도 된다.
