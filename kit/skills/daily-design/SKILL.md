@@ -41,6 +41,7 @@ description: 팀 데일리 뉴스의 기획 대화 — 독자·소식·관심사
 아래 표와 지표 목록을 짧게 보여 주고 "이대로 갈까요?"를 묻는다. 고칠 점을 반영한 뒤:
 `python3 kit/scripts/build.py --meta` → `python3 kit/scripts/publish.py --message "팀 맞춤 설정" newsletter.yaml editorial.md indicators.json data/meta.json`
 사이트 제목이 팀 이름으로 바뀐다. 지표 1년치는 daily-market 5절로 채운다.
+확인을 받으면 daily-record 스킬대로 작업계획 기획서(newsletter·team·readers·questions)를 기록한다.
 
 | 답할 질문 | 섹션 | 대표 키워드 | 시사점 관점 |
 |---|---|---|---|

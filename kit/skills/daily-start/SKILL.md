@@ -3,7 +3,7 @@ name: daily-start
 description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만들거나(사이트·팀 맞춤·텔레그램 채널·첫 호·예약 작업까지) 하다 만 설치를 이어서 할 때 쓴다. "/daily-start", "팀 데일리 만들어 줘", "어디까지 했는지 확인하고 이어서 해 줘" 같은 요청.
 ---
 
-# 팀 데일리 만들기 — 전체 진행 (키트 v1.2)
+# 팀 데일리 만들기 — 전체 진행 (키트 v1.3)
 
 교육생은 이 대화창에서 `/daily-start` 한 줄로 시작한다. 아래 1~5단계를 순서대로 하고, 2단계 뒤에 한 번 확인받는다.
 교육생은 비전공자다. 설명은 짧게, 한 번에 한 가지만 부탁한다. 용어가 처음 나오면 한 줄로 풀어 준다(예: "저장소 = GitHub에 만드는 프로젝트 폴더", "봇 = 채널에 글을 대신 올리는 텔레그램 계정").
@@ -13,6 +13,7 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 - 각 단계는 이 플러그인의 해당 스킬(daily-github·daily-design·daily-market·daily-telegram·daily-run·daily-schedule)을 따른다. 플러그인이 없으면 템플릿 저장소의 `kit/skills/<이름>/SKILL.md`를 읽는다. 단계가 끝나면 **확인 기준**을 직접 확인하고 한 줄로 알린다.
 - **[직접] 단계는 3가지**다: ① Claude에 GitHub 연결 승인 ② 텔레그램 웹 로그인(휴대폰으로 QR) ③ 봇 토큰을 GitHub 비밀값에 붙여넣기.
   Claude는 이 단계를 하지 않는다. 화면을 그 자리까지 열어 두고, 아래 안내 문구로 부탁한 뒤 "다 했어요"를 기다린다. GitHub 로그인도 교육생이 직접 한다.
+- **진행 기록**: 단계를 시작·통과할 때, 기획 내용·주소가 정해질 때, 막혔을 때 daily-record 스킬로 AXile Crew 작업계획(커넥터 AXile Crew WBS)에 기록한다(확인 없이 조용히). 커넥터가 없으면 한 번만 알리고 실습은 계속한다.
 - 비밀번호·토큰 값은 읽거나 옮기지 않는다.
 - 화면 제어는 Claude 데스크톱 앱 내장 브라우저(없으면 Claude in Chrome)로 한다. 메뉴 이름이 바뀌었으면 '목적'으로 찾는다. 같은 동작이 두 번 실패하면 멈추고 교육생에게 화면을 보여 달라고 한다.
 - 운영 중인 다른 뉴스레터(예: AX Daily)의 저장소·봇·채널·예약 작업은 열지도 고치지도 않는다.
@@ -25,11 +26,13 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 2. 내장 브라우저에서 github.com 로그인 상태를 본다. 로그아웃이면 로그인 화면을 열어 두고 [직접] 로그인을 부탁한다.
 3. GitHub 아이디를 화면(github.com 오른쪽 위 프로필)에서 확인한다.
 4. 휴대폰에 텔레그램 앱이 설치·가입돼 있는지 묻는다. 없으면 지금 설치·가입을 부탁한다(3단계에서 필요).
+5. 작업계획 연결 확인: daily-record '연결 확인'대로 `get_my_plan`을 조용히 한 번 호출한다. 안 되면 한 번만 안내하고 계속한다.
 
 ## 1. 사이트 개설 (약 8분) → daily-github
 - 저장소 이름 = 팀 프리셋 id(예 `finance-daily`). 템플릿으로 저장소를 만들고 Pages를 켠다.
 - [직접] ① Claude에 GitHub 연결: add_repo로 저장소를 붙이다가 연결이 필요하다고 나오면 연결 화면을 열고 부탁한다.
 확인 기준: `https://<아이디>.github.io/<id>/`가 열리고, 저장소가 이 대화에 붙어 푸시할 수 있음.
+기록: 시작 `mark_step(1, in_progress)` · 통과 `mark_step(1, done)` + `update_fields(site_url)`.
 
 ## 2. 팀 맞춤 구성 (약 25분) → daily-design + daily-market
 - 답할 질문·섹션을 정하고, 주요 시장 지표는 **기본 6종**을 보여 준 뒤 팀에 맞는 추가·삭제를 추천한다.
@@ -38,6 +41,7 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 - newsletter.yaml·editorial.md·indicators.json·data/market.json을 **바로 사이트에 올린다**(publish.py).
 확인 기준: 사이트 제목이 우리 팀 이름으로 바뀌고 '주요 시장 지표'에 1년 추이가 보임.
 **여기서 한 번 멈춘다.** 사이트 주소, 답할 질문, 섹션 표, 지표 목록, 받는 시각을 보여 주고 "텔레그램 채널 연결로 넘어갈까요?"라고 묻는다.
+기록: 시작 `mark_step(2, in_progress)` · 기획 확인 때 `update_fields(newsletter·team·readers·questions)` · 통과 `mark_step(2, done)`.
 
 ## 3. 텔레그램 채널 연결 (약 10분) → daily-telegram
 - Claude가 텔레그램 웹에서 봇·공개 채널을 만들고 봇을 채널 관리자로 추가한다.
@@ -45,15 +49,18 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 - [직접] ③ 봇 토큰을 GitHub 비밀값 `TELEGRAM_BOT_TOKEN`에 붙여넣기
 - Claude가 newsletter.yaml `telegram`을 채워 올리면 자동 점검이 돈다.
 확인 기준: `data/delivery/telegram.json`의 `check.ok = true`, 사이트에 「텔레그램으로 받기」 버튼.
+기록: 시작 `mark_step(3, in_progress)` · 통과 `mark_step(3, done)` + `update_fields(channel_url)`.
 
 ## 4. 첫 호 (약 12분) → daily-run('설치 중 첫 호')
 - 오늘 호를 쓰고 검사해 publish.py로 올린다. **설치 첫날 규칙**으로 약 1분 뒤 채널에 첫 호가 게시된다(교육생 휴대폰 텔레그램에 알림).
 - 팀원 안내: 채널 주소 `https://t.me/<공개 주소>`의 QR 이미지(작업 폴더에서 만들어 SendUserFile로 전달)와 아래 문구를 만든다.
   "「<name>」을 <frequency_label> 텔레그램으로 받아 보세요. 텔레그램 앱에서 아래 링크(또는 QR)를 열고 '참여'를 누르면 됩니다. 전체 내용: <사이트 주소>"
 확인 기준: 사이트에 첫 호가 보이고, `data/delivery/telegram.json` `posts`에 오늘 날짜, 교육생 텔레그램 채널에 첫 호.
+기록: 시작 `mark_step(4, in_progress)` · 통과 `mark_step(4, done)`.
 
 ## 5. 평일 자동 운영 (약 3분) → daily-schedule
 확인 기준: 예약 작업 「<name> 발행」 1개 등록, 다음 평일 publish_at 실행 시각 표시, 자동 승인 여부 확인.
+기록: 시작 `mark_step(5, in_progress)` · 통과 `mark_step(5, done)`.
 **마지막에** 사이트 주소, 채널 주소, 예약 작업 다음 실행 시각, 매일 흐름(publish_at 지표 읽기·기사 작성·발행 → send_at 텔레그램)을 정리해 보여 준다.
 그리고 한 줄로 알린다: "axdaily.site처럼 고유 주소로 열고 싶으면 '도메인 연결해 줘'라고 말해 주세요(도메인 구입 비용이 듭니다)." → daily-domain
 
@@ -65,7 +72,7 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 | 3 | newsletter.yaml `telegram` 값, data/delivery/telegram.json `check.ok` |
 | 4 | data/index.json에 이 뉴스레터 id의 호, telegram.json `posts` |
 | 5 | 예약 작업 목록(list_triggers)에 '<name> 발행' |
-가장 앞의 미완료 단계부터 이어 한다. 새 대화창이어도 저장소에 설정이 올라가 있으므로 2단계를 다시 하지 않는다.
+가장 앞의 미완료 단계부터 이어 한다. 통과한 마지막 단계를 daily-record '이어하기'대로 한 번 기록한다. 새 대화창이어도 저장소에 설정이 올라가 있으므로 2단계를 다시 하지 않는다.
 3단계 중간에 끊겼으면 텔레그램 웹에서 봇(@BotFather 대화의 /mybots)·채널이 이미 있는지 먼저 보고, 있으면 다시 만들지 않는다.
 
 ## [직접] 단계 안내 문구 (그대로 보여 준다)
