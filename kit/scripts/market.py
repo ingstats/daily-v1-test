@@ -54,24 +54,34 @@ def load_market() -> dict:
 
 # ── 1. 주소 ─────────────────────────────────────────────────
 
+def weekend_series() -> set:
+    """이미 모은 값에 토·일 날짜가 있는 지표 = 주말에도 값이 있는 지표(calendar 표시가 빠진 예전 저장소도 알아봄)"""
+    out = set()
+    for i in load_market().get("indicators", []):
+        if any(date.fromisoformat(d).weekday() >= 5 for d, _ in i.get("series") or []):
+            out.add(i["id"])
+    return out
+
+
 def urls(days: int) -> list:
     end = today()
     start = shift(end, -days)
     out = []
+    wk = weekend_series()
     for d in load_cfg().get("indicators", []):
         f = d.get("fetch") or {}
         if f.get("type") == "ecos":
             cyc = f.get("cycle", "D")
             fmt = (lambda s: s[:4] + s[5:7]) if cyc == "M" else (lambda s: s.replace("-", ""))
             # 시험용 키는 한 번에 10건 → 영업일 지표는 14일(영업일 10일 이하)씩, 주말에도 값이 있는 지표(calendar)는 10일씩
-            step = 300 if cyc == "M" else (9 if f.get("calendar") else 13)
+            step = 300 if cyc == "M" else (9 if f.get("calendar") or d["id"] in wk else 13)
             s = start
             while s <= end:
                 e = min(shift(s, step), end)
                 out.append({"id": d["id"], "url": "/".join([
                     "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10",
                     f["table"], cyc, fmt(s), fmt(e), f["item"]]),
-                    "how": "첫 줄에 list_total_count, 이어서 row마다 TIME,DATA_VALUE. 받은 줄 수가 list_total_count와 다르면 다시 읽기"})
+                    "how": "첫 줄에 list_total_count, 이어서 row마다 TIME,DATA_VALUE. 받은 줄 수가 list_total_count와 다르면 다시 읽기. list_total_count가 10보다 크면 이 지표 fetch에 calendar:true를 넣고 urls를 다시 만들기"})
                 s = shift(e, 1)
         elif f.get("type") == "fred":
             step = 31                                  # 한 번에 한 달치 — WebFetch가 줄을 빠뜨리지 않도록

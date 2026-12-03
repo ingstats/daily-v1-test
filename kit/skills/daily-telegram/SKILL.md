@@ -70,6 +70,7 @@ description: 팀 데일리를 텔레그램 채널로 평일 받는 시각(기본
 | 증상 | 확인 |
 |---|---|
 | 텔레그램 웹이 하얀 화면 | `/k/` 판을 열었는지 → `https://web.telegram.org/a/`로 |
+| 메시지 입력칸이 막혀 글자가 안 들어감(BotFather 대화 등) | 브라우저 창이 숨겨진 상태에서 텔레그램을 열면 생긴다. 같은 주소로 새로고침(navigate)하면 풀린다. 계속되면 교육생에게 브라우저 창을 띄워 달라고 부탁한다 |
 | 클릭이 반응하지 않음 | find/read_page의 ref로 누른다. 저장 버튼이 화면 아래로 잘려 있으면 `document.querySelector('button[aria-label="Save"]').click()` |
 | 입력칸에 글자가 두 번 들어감 | 입력값을 `[...document.querySelectorAll('input,textarea')].map(e=>e.value)`로 읽어 확인하고, 틀리면 칸을 비우고 다시 입력 |
 | check.error '봇 토큰이 맞지 않습니다' | 5절 비밀값을 다시 저장(같은 이름으로 Update) |
