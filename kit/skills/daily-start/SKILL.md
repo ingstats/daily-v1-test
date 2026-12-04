@@ -1,14 +1,14 @@
 ---
 name: daily-start
-description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만들거나(사이트·팀 맞춤·첫 호 미리보기·텔레그램 채널·예약 작업까지) 하다 만 설치를 이어서 할 때 쓴다. "/daily-start", "팀 데일리 만들어 줘", "어디까지 했는지 확인하고 이어서 해 줘" 같은 요청.
+description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만들거나(기본 정보·사이트·관심 뉴스 분야·첫 호 미리보기·텔레그램·자동 발행 예약까지) 하다 만 설치를 이어서 할 때 쓴다. "/daily-start", "팀 데일리 만들어 줘", "어디까지 했는지 확인하고 이어서 해 줘" 같은 요청.
 ---
 
 # 팀 데일리 만들기 — 전체 진행 (키트 v1.5)
 
-교육생은 이 대화창에서 `/daily-start` 한 줄로 시작한다. 아래 1~5단계를 순서대로 한다. 3단계에서 우리 팀 뉴스로 만든 첫 호를 보여 주고 피드백을 받아 확정한 뒤에 텔레그램을 연결한다.
+교육생은 이 대화창에서 `/daily-start` 한 줄로 시작한다. 아래 1~6단계를 순서대로 한다. 4단계에서 우리 팀 뉴스로 만든 첫 호를 보여 주고 피드백을 받아 확정한 뒤에 텔레그램을 연결한다.
 교육생 입력(소속·고민·기획·피드백)은 대화창 타이핑 대신 **입력 양식**(daily-design `forms.md`)으로 받는다.
 교육생은 비전공자다. 설명은 짧게, 한 번에 한 가지만 부탁한다. 용어가 처음 나오면 한 줄로 풀어 준다(예: "저장소 = GitHub에 만드는 프로젝트 폴더", "봇 = 채널에 글을 대신 올리는 텔레그램 계정").
-단계를 시작할 때 "지금 하는 일: ○○ (○단계/5)"를 한 줄로 먼저 알린다.
+단계를 시작할 때 "지금 하는 일: ○○ (○단계/6)"를 한 줄로 먼저 알린다.
 
 ## 원칙
 - 각 단계는 이 플러그인의 해당 스킬(daily-github·daily-design·daily-market·daily-telegram·daily-run·daily-schedule)을 따른다. 플러그인이 없으면 템플릿 저장소의 `kit/skills/<이름>/SKILL.md`를 읽는다. 단계가 끝나면 **확인 기준**을 직접 확인하고 한 줄로 알린다.
@@ -20,64 +20,67 @@ description: 하나캐피탈 팀 데일리 뉴스 사이트를 처음부터 만�
 - 운영 중인 다른 뉴스레터(예: AX Daily)의 저장소·봇·채널·예약 작업은 열지도 고치지도 않는다.
 - Gmail 커넥터, GitHub 토큰, Google Apps Script, 카카오 디벨로퍼스는 쓰지 않는다(v1.1부터 필요 없음).
 
-## 0. 준비 (3분)
+## 1. 실습 준비 및 기본 정보 입력 (약 3분)
+0. 작업계획 연결 확인: daily-record '연결 확인'대로 `get_my_plan`을 조용히 한 번 호출한다. 안 되면 한 번만 안내하고 계속한다. 이어서 `mark_step(1, in_progress)`.
 1. **양식 1**(daily-design `forms.md`)을 띄워 소속 본부·팀, 요즘 고민, 텔레그램 앱 유무를 한 번에 받는다. 대화창에 직접 적어 달라고 하지 않는다.
    - 소속은 daily-design `presets/조직.md`에서 찾아 "자금팀 → 자금·재무 유형으로 시작할게요"처럼 한 줄로 확인한다. 이때 id·name도 정해진다. 표에 없으면 하는 일을 묻고 가장 가까운 업무 유형을 제안해 확인받는다.
-   - 고민은 2단계에서 소식·시사점 후보를 만드는 데 쓴다. 비었거나 막연하면 프리셋 '고민 예시'를 2단계에서 보여 준다.
-   - 텔레그램 앱이 없으면 지금 설치·가입을 부탁한다(4단계에서 필요).
+   - 고민은 3단계에서 소식·시사점 후보를 만드는 데 쓴다. 비었거나 막연하면 프리셋 '고민 예시'를 3단계에서 보여 준다.
+   - 텔레그램 앱이 없으면 지금 설치·가입을 부탁한다(5단계에서 필요).
 2. 내장 브라우저에서 github.com 로그인 상태를 본다. 로그아웃이면 로그인 화면을 열어 두고 [직접] 로그인을 부탁한다.
 3. GitHub 아이디를 화면(github.com 오른쪽 위 프로필)에서 확인한다.
-4. 작업계획 연결 확인: daily-record '연결 확인'대로 `get_my_plan`을 조용히 한 번 호출한다. 안 되면 한 번만 안내하고 계속한다.
+확인 기준: 소속(업무 유형·id)과 요즘 고민이 정해지고, GitHub에 로그인되어 아이디를 앎.
+기록: 소속·고민이 정해지면 `update_fields(team, questions="고민: …")` · 통과 `mark_step(1, done)`.
 
-## 1. 사이트 개설 (약 8분) → daily-github
+## 2. 나의 뉴스레터 사이트 개설 (약 8분) → daily-github
 - 저장소 이름 = 조직표의 팀 id(예 `finance-daily`). 템플릿으로 저장소를 만들고 Pages를 켠다.
 - [직접] ① Claude에 GitHub 연결: add_repo로 저장소를 붙이다가 연결이 필요하다고 나오면 연결 화면을 열고 daily-github 3절 순서대로 부탁한다.
 확인 기준: `https://<아이디>.github.io/<id>/`가 열리고, 저장소가 이 대화에 붙어 푸시할 수 있음.
-기록: 시작 `mark_step(1, in_progress)` · 통과 `mark_step(1, done)` + `update_fields(site_url)`.
+기록: 시작 `mark_step(2, in_progress)` · 통과 `mark_step(2, done)` + `update_fields(site_url)`.
 
-## 2. 팀 맞춤 구성 (약 25분) → daily-design + daily-market
-- 0단계 고민과 업무 유형 프리셋으로 **양식 2·3·4**를 띄워 독자·보고 싶은 소식·제외, 받고 싶은 시사점(여러 개), 키워드, 지표, 받는 시각을 받는다.
+## 3. 관심 있는 뉴스 분야 선정 (약 25분) → daily-design + daily-market
+- 1단계 고민과 업무 유형 프리셋으로 **양식 2·3·4**를 띄워 독자·보고 싶은 소식·제외, 받고 싶은 시사점(여러 개), 키워드, 지표, 받는 시각을 받는다.
 - 지표가 정해지면 Claude가 원천(ECOS·FRED)에서 **1년치를 직접 읽어** data/market.json을 새로 만든다(daily-market 5절, 약 10분). 읽는 동안 "한국은행·미국 연준 자료를 1년치 읽는 중이에요(약 10분)"라고 알린다.
 - newsletter.yaml·editorial.md·indicators.json·data/market.json을 **바로 사이트에 올린다**(publish.py).
 확인 기준: 사이트 제목이 우리 팀 이름으로 바뀌고 '주요 시장 지표'에 1년 추이가 보임.
-정리표(고민, 섹션, 시사점, 지표, 받는 시각)를 보여 주고 "이 내용으로 오늘 뉴스를 먼저 만들어 볼게요"라고 알린 뒤 3단계로 간다.
-기록: 시작 `mark_step(2, in_progress)` · 정리표를 보여 줄 때 `update_fields(newsletter·team·readers·questions)` · 통과 `mark_step(2, done)`.
+정리표(고민, 섹션, 시사점, 지표, 받는 시각)를 보여 주고 "이 내용으로 오늘 뉴스를 먼저 만들어 볼게요"라고 알린 뒤 4단계로 간다.
+기록: 시작 `mark_step(3, in_progress)` · 정리표를 보여 줄 때 `update_fields(newsletter·readers·questions)` · 통과 `mark_step(3, done)`.
 
-## 3. 첫 호 미리보기·피드백 (약 15분) → daily-run('설치 중 첫 호')
+## 4. 첫 호 미리보기 및 피드백 (약 15분) → daily-run('설치 중 첫 호')
 - 정한 섹션·키워드·시사점으로 **오늘 호를 실제로 써서** 사이트에 올린다. 사이트의 샘플(AX) 뉴스가 우리 팀 뉴스로 바뀐다. 텔레그램은 아직 연결 전이라 채널에는 아무것도 가지 않는다.
 - 사이트 주소를 알려 "사이트에서 오늘 호를 읽어 보세요"라고 한 뒤 **양식 5**로 피드백을 받는다.
 - "조금 고쳐 주세요"면 editorial.md(섹션 기사 수·키워드·제외·시사점)를 고치고 오늘 호를 다시 써서 올린다(같은 날짜로 덮어씀). 고친 점을 한 줄로 알리고 양식 5를 다시 띄운다. **최대 2번** 고친 뒤에는 "나머지는 운영하면서 '○○ 기사는 줄여 줘'라고 말하면 바꿀 수 있어요"라고 안내하고 넘어간다.
 - "좋아요, 이대로"면 확정하고 "이제 이 뉴스를 텔레그램으로 받도록 연결할게요"라고 알린다.
 확인 기준: 사이트에 이 뉴스레터의 오늘 호가 보이고(샘플 호 없음) 교육생이 "좋아요"로 확정.
-기록: 시작 `mark_step(3, in_progress)` · 통과 `mark_step(3, done)`.
+기록: 시작 `mark_step(4, in_progress)` · 통과 `mark_step(4, done)`.
 
-## 4. 텔레그램 연결 (약 12분) → daily-telegram
+## 5. 텔레그램 연동 (약 12분) → daily-telegram
 - Claude가 텔레그램 웹에서 봇·공개 채널을 만들고 봇을 채널 관리자로 추가한다.
 - [직접] ② 텔레그램 웹 로그인(휴대폰 텔레그램 › 설정 › 기기 › 데스크톱 기기 연결 → QR)
 - [직접] ③ 봇 토큰을 GitHub 비밀값 `TELEGRAM_BOT_TOKEN`에 붙여넣기
-- Claude가 newsletter.yaml `telegram`을 채워 올리면 자동 점검이 돌고, **3단계에서 확정한 오늘 호가 약 1분 뒤 채널에 바로 게시**된다(설치 첫 게시 규칙, 06:00~22:00). 교육생 휴대폰 텔레그램에 알림이 온다.
-- 3단계 호가 오늘 날짜가 아니면(날을 넘겨 이어 하는 경우) 연결 전에 daily-run으로 오늘 호를 새로 올린다.
+- Claude가 newsletter.yaml `telegram`을 채워 올리면 자동 점검이 돌고, **4단계에서 확정한 오늘 호가 약 1분 뒤 채널에 바로 게시**된다(설치 첫 게시 규칙, 06:00~22:00). 교육생 휴대폰 텔레그램에 알림이 온다.
+- 4단계 호가 오늘 날짜가 아니면(날을 넘겨 이어 하는 경우) 연결 전에 daily-run으로 오늘 호를 새로 올린다.
 - 팀원 안내: 채널 주소 `https://t.me/<공개 주소>`의 QR 이미지(작업 폴더에서 만들어 SendUserFile로 전달)와 아래 문구를 만든다.
   "「<name>」을 <frequency_label> 텔레그램으로 받아 보세요. 텔레그램 앱에서 아래 링크(또는 QR)를 열고 「참여」를 누르면 됩니다. 전체 내용: <사이트 주소>"
 확인 기준: `data/delivery/telegram.json`의 `check.ok = true`와 `posts`에 오늘 날짜, 사이트에 「텔레그램으로 받기」 버튼, 교육생 채널에 오늘 호.
-기록: 시작 `mark_step(4, in_progress)` · 통과 `mark_step(4, done)` + `update_fields(channel_url)`.
+기록: 시작 `mark_step(5, in_progress)` · 통과 `mark_step(5, done)` + `update_fields(channel_url)`.
 
-## 5. 평일 자동 운영 (약 3분) → daily-schedule
+## 6. 매일 아침 자동 발행 예약 (약 3분) → daily-schedule
 확인 기준: 예약 작업 「<name> 발행」 1개 등록, 다음 평일 publish_at 실행 시각 표시, 자동 승인 여부 확인.
-기록: 시작 `mark_step(5, in_progress)` · 통과 `mark_step(5, done)`.
+기록: 시작 `mark_step(6, in_progress)` · 통과 `mark_step(6, done)`.
 **마지막에** 사이트 주소, 채널 주소, 예약 작업 다음 실행 시각, 매일 흐름(publish_at 지표 읽기·기사 작성·발행 → send_at 텔레그램)을 정리해 보여 준다.
 그리고 한 줄로 알린다: "axdaily.site처럼 고유 주소로 열고 싶으면 '도메인 연결해 줘'라고 말해 주세요(도메인 구입 비용이 듭니다)." → daily-domain
 
 ## 이어하기 — 실제 상태로 판단
 | 단계 | 확인 방법 |
 |---|---|
-| 1 | github.com/<아이디>/<id> 존재, Settings › Pages에 주소 표시, add_repo(push)로 붙음 |
-| 2 | 저장소 newsletter.yaml의 id·name이 팀 값, editorial.md 1절에 '요즘 고민'·'받고 싶은 시사점', `market.py status`에서 지표마다 약 250일 |
-| 3 | data/index.json에 이 뉴스레터 id의 호(샘플 아님). 확정 여부는 대화로 다시 묻는다(양식 5) |
-| 4 | newsletter.yaml `telegram` 값, data/delivery/telegram.json `check.ok`와 `posts` |
-| 5 | 예약 작업 목록(list_triggers)에 '<name> 발행' |
-가장 앞의 미완료 단계부터 이어 한다. 통과한 마지막 단계를 daily-record '이어하기'대로 한 번 기록한다. 새 대화창이어도 저장소에 설정이 올라가 있으므로 2단계를 다시 하지 않는다.
-4단계 중간에 끊겼으면 텔레그램 웹에서 봇(@BotFather 대화의 /mybots)·채널이 이미 있는지 먼저 보고, 있으면 다시 만들지 않는다.
+| 1 | 소속·고민: 저장소가 있으면 newsletter.yaml `team`·editorial.md 1절, 없으면 작업계획 `team`·`questions`(get_my_plan). 둘 다 없으면 양식 1부터 |
+| 2 | github.com/<아이디>/<id> 존재, Settings › Pages에 주소 표시, add_repo(push)로 붙음 |
+| 3 | 저장소 newsletter.yaml의 id·name이 팀 값, editorial.md 1절에 '요즘 고민'·'받고 싶은 시사점', `market.py status`에서 지표마다 약 250일 |
+| 4 | data/index.json에 이 뉴스레터 id의 호(샘플 아님). 확정 여부는 대화로 다시 묻는다(양식 5) |
+| 5 | newsletter.yaml `telegram` 값, data/delivery/telegram.json `check.ok`와 `posts` |
+| 6 | 예약 작업 목록(list_triggers)에 '<name> 발행' |
+가장 앞의 미완료 단계부터 이어 한다. 통과한 마지막 단계를 daily-record '이어하기'대로 한 번 기록한다. 새 대화창이어도 저장소에 설정이 올라가 있으므로 1·3단계를 다시 하지 않는다(소속은 newsletter.yaml `team`, 고민은 editorial.md 1절에서 읽는다).
+5단계 중간에 끊겼으면 텔레그램 웹에서 봇(@BotFather 대화의 /mybots)·채널이 이미 있는지 먼저 보고, 있으면 다시 만들지 않는다.
 
 ## [직접] 단계 안내 문구
 화면 문구는 Claude 앱·GitHub·텔레그램이 바꿀 수 있다. **부탁하기 전에 그 화면의 글자를 읽고**(get_page_text·find, 앱 화면이면 교육생에게 보이는 단추 이름을 묻는다) 단추·메뉴 이름을 화면 글자 그대로 「」에 넣어 순서대로 안내한다. 아래 문구와 화면이 다르면 화면을 따른다.

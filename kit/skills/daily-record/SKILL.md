@@ -14,23 +14,24 @@ description: AXile Crew 작업계획(WBS)에 실습 진행을 기록한다. dail
   "작업계획 기록이 연결되지 않았어요. 설정 › 커넥터에서 AXile Crew WBS를 연결하면 운영진이 진도를 볼 수 있어요. 실습은 그대로 진행할게요."
   연결되면 그때부터 기록하고, 이미 통과한 단계는 아래 '이어하기'로 한 번에 기록한다.
 
-## 연결 확인 (daily-start 0단계)
+## 연결 확인 (daily-start 1단계 처음)
 `get_my_plan`을 한 번 호출한다. 되면 아무 말도 하지 않는다. 도구가 없거나 오류면 위 안내를 한 번 보여 주고 계속한다.
 
 ## 단계 번호
-작업계획 틀의 단계 순서 = daily-start의 1~5단계(① 사이트 개설 ② 팀 맞춤 구성 ③ 첫 호 미리보기·피드백 ④ 텔레그램 연결 ⑤ 평일 자동 운영).
+작업계획 틀의 단계 순서 = daily-start의 1~6단계(① 실습 준비 및 기본 정보 입력 ② 나의 뉴스레터 사이트 개설 ③ 관심 있는 뉴스 분야 선정 ④ 첫 호 미리보기 및 피드백 ⑤ 텔레그램 연동 ⑥ 매일 아침 자동 발행 예약).
 틀이 바뀌었을 수 있으니 처음 기록하기 전에 `get_template`의 `phases` 이름으로 번호를 확인한다.
 
 ## 언제 무엇을 기록하나 (확인 없이 바로 기록한다)
 | 때 | 호출 |
 |---|---|
-| 단계를 시작할 때("지금 하는 일: ○○ (n단계/5)" 알릴 때) | `mark_step(step=n, state="in_progress")` |
+| 단계를 시작할 때("지금 하는 일: ○○ (n단계/6)" 알릴 때) | `mark_step(step=n, state="in_progress")` |
 | 단계 **확인 기준을 직접 확인해 통과**했을 때 | `mark_step(step=n, state="done")` |
-| 1단계 통과 | `update_fields({"site_url": "https://<아이디>.github.io/<id>/"})` |
-| 2단계에서 정리표를 보여 줄 때 | `update_fields({"newsletter": name, "team": "<본부> <팀>"(예 경영기획본부 자금팀), "readers": 독자, "questions": "고민: <요즘 고민 1~2줄>\n시사점: <받고 싶은 시사점, 쉼표로>"})` |
-| 3단계 통과(교육생이 첫 호 "좋아요"로 확정) | `mark_step(step=3, state="done")` |
-| 4단계 통과 | `update_fields({"channel_url": "https://t.me/<공개 주소>"})` |
-| 5단계 통과 | `mark_step(step=5, state="done")`만 한다. 틀의 할 일 '사이트 주소 제출'은 1단계에서 `site_url`을 기록했으므로 따로 처리하지 않는다(done이 할 일을 모두 완료로 바꾼다). |
+| 1단계에서 소속·고민이 정해졌을 때 | `update_fields({"team": "<본부> <팀>"(예 경영기획본부 자금팀), "questions": "고민: <요즘 고민 1~2줄>"})` |
+| 2단계 통과 | `update_fields({"site_url": "https://<아이디>.github.io/<id>/"})` |
+| 3단계에서 정리표를 보여 줄 때 | `update_fields({"newsletter": name, "readers": 독자, "questions": "고민: <요즘 고민 1~2줄>\n시사점: <받고 싶은 시사점, 쉼표로>"})` |
+| 4단계 통과(교육생이 첫 호 "좋아요"로 확정) | `mark_step(step=4, state="done")` |
+| 5단계 통과 | `update_fields({"channel_url": "https://t.me/<공개 주소>"})` |
+| 6단계 통과 | `mark_step(step=6, state="done")`만 한다. 틀의 할 일 '사이트 주소 제출'은 2단계에서 `site_url`을 기록했으므로 따로 처리하지 않는다(done이 할 일을 모두 완료로 바꾼다). |
 | 같은 동작이 두 번 실패해 멈췄을 때, 교육생이 "막혔어요"·"안 돼요"라고 할 때 | `update_fields({"help_needed": "<n단계> 무엇이 안 되는지 한 줄"})` |
 | 막힌 점이 풀렸을 때 | `update_fields({"help_needed": ""})` |
 
