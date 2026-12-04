@@ -14,9 +14,9 @@ description: 팀 데일리를 텔레그램 채널로 평일 받는 시각(기본
 ## 0. 이름 정하기
 | 항목 | 규칙 | 예 (id `finance-daily`) |
 |---|---|---|
-| 봇 이름 | newsletter.yaml `name` | 자금팀 데일리 |
+| 봇 이름 | newsletter.yaml `name` | 자금팀 Daily Newsletter |
 | 봇 아이디 | `hc_` + id(하이픈→밑줄) + `_bot` | `hc_finance_daily_bot` |
-| 채널 이름 | newsletter.yaml `name` | 자금팀 데일리 |
+| 채널 이름 | newsletter.yaml `name` | 자금팀 Daily Newsletter |
 | 채널 공개 주소 | `hc_` + id(하이픈→밑줄) | `hc_finance_daily` → t.me/hc_finance_daily |
 | 채널 설명 | description + ` 전체 보기: ` + 사이트 주소(https:// 없이) | |
 아이디·주소는 텔레그램 전체에서 하나뿐이어야 한다. 이미 쓰이면 GitHub 아이디를 붙인다(`hc_finance_daily_hong_bot`).

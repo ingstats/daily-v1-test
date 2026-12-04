@@ -5,7 +5,10 @@
 ① 읽을 주소를 만들고 ② 읽은 값을 검사해 합치고 ③ 현황을 보여 준다.
 
 사용법 (사이트 저장소 폴더 안에서)
-  python3 kit/scripts/market.py urls [--days 14]      읽을 주소 목록(id, 주소, 읽는 법). 설치 때 1년치는 --days 370
+  python3 kit/scripts/market.py urls [--days 14]      읽을 주소 목록(id, 주소, 읽는 법). 1년치는 --days 370
+  python3 kit/scripts/market.py urls --since-last [--ids a,b]   지표마다 마지막 값 다음 날부터 오늘까지(값이 없는 지표는 1년치)
+  python3 kit/scripts/market.py adopt                 설치 때: 템플릿 샘플(원천 ECOS·FRED 값)을 이어 쓰기로 바꾸고, 대조할 주소를 보여 줌
+  python3 kit/scripts/market.py drop <id>            그 지표의 값을 지움(대조가 틀렸을 때 → urls --since-last --ids <id>로 1년치 새로 읽기)
   python3 kit/scripts/market.py merge work/market-in.json   읽은 값을 검사해 data/market.json에 합침
   python3 kit/scripts/market.py merge work/market-in.json --fresh   기존 값(템플릿 샘플)을 버리고 새로 만듦(설치 때 1년치)
   python3 kit/scripts/market.py status                지표별 최근 값·일수·오래된 지표 표시
@@ -29,7 +32,7 @@ from pathlib import Path
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "data").is_dir())
 KST = timezone(timedelta(hours=9))
-KEEP_DAYS = 400
+KEEP_DAYS = 370
 MARKET = ROOT / "data" / "market.json"
 EVENT_KEYS = ("kind", "names", "amounts", "mp_sp")
 
@@ -63,24 +66,40 @@ def weekend_series() -> set:
     return out
 
 
-def urls(days: int) -> list:
+def last_dates() -> dict:
+    return {i["id"]: i["series"][-1][0] for i in load_market().get("indicators", []) if i.get("series")}
+
+
+def ecos_url(f: dict, s: str, e: str) -> str:
+    cyc = f.get("cycle", "D")
+    fmt = (lambda x: x[:4] + x[5:7]) if cyc == "M" else (lambda x: x.replace("-", ""))
+    return "/".join(["https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10", f["table"], cyc, fmt(s), fmt(e), f["item"]])
+
+
+def fred_url(f: dict, s: str, e: str) -> str:
+    return f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={f['series']}&cosd={s}&coed={e}"
+
+
+def urls(days: int, since_last: bool = False, ids: set | None = None) -> list:
     end = today()
-    start = shift(end, -days)
     out = []
     wk = weekend_series()
+    last = last_dates() if since_last else {}
     for d in load_cfg().get("indicators", []):
+        if ids and d["id"] not in ids:
+            continue
+        start = shift(last[d["id"]], 1) if d["id"] in last else shift(end, -days)
+        if start > end:
+            continue
         f = d.get("fetch") or {}
         if f.get("type") == "ecos":
             cyc = f.get("cycle", "D")
-            fmt = (lambda s: s[:4] + s[5:7]) if cyc == "M" else (lambda s: s.replace("-", ""))
             # 시험용 키는 한 번에 10건 → 영업일 지표는 14일(영업일 10일 이하)씩, 주말에도 값이 있는 지표(calendar)는 10일씩
             step = 300 if cyc == "M" else (9 if f.get("calendar") or d["id"] in wk else 13)
             s = start
             while s <= end:
                 e = min(shift(s, step), end)
-                out.append({"id": d["id"], "url": "/".join([
-                    "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10",
-                    f["table"], cyc, fmt(s), fmt(e), f["item"]]),
+                out.append({"id": d["id"], "url": ecos_url(f, s, e),
                     "how": "첫 줄에 list_total_count, 이어서 row마다 TIME,DATA_VALUE. 받은 줄 수가 list_total_count와 다르면 다시 읽기. list_total_count가 10보다 크면 이 지표 fetch에 calendar:true를 넣고 urls를 다시 만들기"})
                 s = shift(e, 1)
         elif f.get("type") == "fred":
@@ -88,10 +107,54 @@ def urls(days: int) -> list:
             s = start
             while s <= end:
                 e = min(shift(s, step), end)
-                out.append({"id": d["id"], "url": f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={f['series']}&cosd={s}&coed={e}",
+                out.append({"id": d["id"], "url": fred_url(f, s, e),
                             "how": "CSV 줄마다 날짜,값 ('.'은 휴장 → 버림)"})
                 s = shift(e, 1)
     return out
+
+
+# ── 1-2. 템플릿 샘플 이어 쓰기 (설치 때) ─────────────────────
+
+def adopt() -> int:
+    """템플릿 data/market.json(원천 ECOS·FRED에서 모은 약 1년치)을 이 사이트 값으로 이어 쓴다.
+    sample 표시를 지우고, indicators.json에 없는 지표는 빼고, 1년 넘은 값은 자른다.
+    그리고 지표마다 가운데 날짜 2개의 대조용 주소를 보여 준다(원천 값과 같은지 확인)."""
+    cur = load_market()
+    if not cur.get("sample"):
+        print("이미 이 사이트 값입니다(샘플 아님). 빈 날짜는 urls --since-last로 읽으세요.")
+        return 0
+    cfg = {d["id"]: d for d in load_cfg().get("indicators", [])}
+    cut = shift(today(), -KEEP_DAYS)
+    keep = []
+    for i in cur.get("indicators", []):
+        if i["id"] in cfg and i.get("kind") != "event":
+            i["series"] = [p for p in i.get("series") or [] if p[0] >= cut]
+            keep.append(i)
+    cur["indicators"] = keep
+    cur.pop("sample", None)
+    MARKET.write_text(json.dumps(cur, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    have = {i["id"] for i in keep}
+    for i in keep:
+        s, f = i["series"], cfg[i["id"]].get("fetch") or {}
+        for p in (s[len(s) // 3], s[2 * len(s) // 3]) if len(s) >= 3 else ():
+            u = ecos_url(f, p[0], p[0]) if f.get("type") == "ecos" else fred_url(f, p[0], p[0]) if f.get("type") == "fred" else None
+            if u:
+                print(json.dumps({"verify": i["id"], "date": p[0], "expect": p[1], "url": u}, ensure_ascii=False))
+    new = [k for k, d in cfg.items() if k not in have and (d.get("fetch") or {}).get("type") in ("ecos", "fred")]
+    print(f"이어 쓰기: {', '.join(sorted(have)) or '없음'} / 1년치 새로 읽을 지표: {', '.join(new) or '없음'}")
+    print("다음: verify 줄의 주소를 WebFetch로 읽어 expect와 같은지 확인 → 다르면 drop <id> → urls --since-last")
+    return 0
+
+
+def drop(ident: str) -> int:
+    cur = load_market()
+    n = 0
+    for i in cur.get("indicators", []):
+        if i["id"] == ident:
+            n, i["series"] = len(i.get("series") or []), []
+    MARKET.write_text(json.dumps(cur, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{ident}: {n}일치 지움. urls --since-last --ids {ident}로 1년치를 새로 읽으세요.")
+    return 0
 
 
 # ── 2. 합치기 ──────────────────────────────────────────────
@@ -125,7 +188,7 @@ def clean(rows) -> list:
 def merge(path: str, fresh_start: bool = False) -> int:
     cfg, cur = load_cfg(), ({"indicators": []} if fresh_start else load_market())
     if cur.get("sample"):
-        print("문제: data/market.json은 템플릿 샘플 값입니다. 설치 때처럼 1년치를 새로 읽어 --fresh로 합치세요(daily-market 5절).")
+        print("문제: data/market.json은 템플릿 샘플 값입니다. 먼저 market.py adopt로 이어 쓰기로 바꾸세요(daily-market 5절).")
         return 1
     fresh = json.loads(Path(path).read_text(encoding="utf-8"))
     old = {i["id"]: i for i in cur.get("indicators", [])}
@@ -225,7 +288,7 @@ def gaps(mk: dict) -> dict:
 def status(mk: dict | None = None) -> int:
     mk = mk or load_market()
     if mk.get("sample"):
-        print("※ 템플릿 샘플 값입니다(1년치를 새로 읽기 전).")
+        print("※ 템플릿 샘플 값입니다(market.py adopt 전).")
     t = date.fromisoformat(today())
     bad = 0
     holes = gaps(mk)
@@ -240,12 +303,18 @@ def status(mk: dict | None = None) -> int:
 
 
 def main(argv: list) -> int:
-    if not argv or argv[0] not in ("urls", "merge", "status"):
+    if not argv or argv[0] not in ("urls", "merge", "status", "adopt", "drop"):
         print(__doc__)
         return 2
+    if argv[0] == "adopt":
+        return adopt()
+    if argv[0] == "drop":
+        return drop(argv[1])
     if argv[0] == "urls":
-        days = int(argv[argv.index("--days") + 1]) if "--days" in argv else 14
-        for u in urls(days):
+        since = "--since-last" in argv
+        days = int(argv[argv.index("--days") + 1]) if "--days" in argv else (370 if since else 14)
+        ids = set(argv[argv.index("--ids") + 1].split(",")) if "--ids" in argv else None
+        for u in urls(days, since, ids):
             print(json.dumps(u, ensure_ascii=False))
         return 0
     if argv[0] == "merge":

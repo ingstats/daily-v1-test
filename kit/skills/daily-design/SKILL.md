@@ -17,7 +17,7 @@ daily-start 1단계 카드 1에서 받은 **요즘 고민**을 출발점으로 �
 - "이 뉴스레터가 답할 질문" 같은 말은 쓰지 않는다. 교육생에게는 **요즘 고민**, **받고 싶은 시사점**이라고 말한다.
 
 ## 3. 파일 만들기 (작업 폴더 = daily-github 3절에서 clone한 사이트 저장소)
-- `newsletter.yaml`: id(조직표 값, daily-start 2단계 저장소 이름과 같게, 예 `finance-daily`), name(조직표, 예 `자금팀 데일리`), cover_word(조직표), description, team(`하나캐피탈 <팀>`), news_title, guardrails.exclude_terms.
+- `newsletter.yaml`: id(조직표 값, daily-start 2단계 저장소 이름과 같게, 예 `finance-daily`), name(조직표, 예 `자금팀 Daily Newsletter`), cover_word(조직표), description, team(`하나캐피탈 <팀>`), news_title, guardrails.exclude_terms.
   받는 시각(카드 4)에서 아래 4개를 함께 정한다(예: 받는 시각 09:00).
   | 항목 | 규칙 | 예 |
   |---|---|---|
@@ -32,7 +32,7 @@ daily-start 1단계 카드 1에서 받은 **요즘 고민**을 출발점으로 �
 ## 4. 정리표 보여 주기 → 사이트에 올리기
 아래 정리표와 지표 목록을 짧게 보여 주고 "이 내용으로 오늘 뉴스를 먼저 만들어 볼게요"라고 알린다(따로 승인을 받지 않는다 — 실제 기사를 보고 3단계 피드백에서 고친다). 그다음:
 `python3 kit/scripts/build.py --meta` → `python3 kit/scripts/publish.py --message "팀 맞춤 설정" newsletter.yaml editorial.md indicators.json data/meta.json`
-사이트 제목이 팀 이름으로 바뀐다. 지표 1년치는 daily-market 5절로 채운다.
+사이트 제목이 「<팀> Daily Newsletter」로 바뀐다. 지표는 daily-market 5절로 채운다.
 정리표를 보여 줄 때 daily-record 스킬대로 작업계획 기획서(newsletter·team·readers·questions)를 기록한다.
 
 요즘 고민: (1~2줄)
