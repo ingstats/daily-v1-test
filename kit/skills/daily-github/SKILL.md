@@ -9,7 +9,7 @@ description: 팀 데일리 사이트를 GitHub에 개설할 때(템플릿으로 
 
 ## 1. 템플릿으로 저장소 만들기
 1. 템플릿 저장소를 연다 → 오른쪽 위 **Use this template** → **Create a new repository**.
-2. Owner = 교육생 계정, Repository name = 뉴스레터 id(팀 프리셋 id, 예 `finance-daily`. newsletter.yaml의 id와 같게 한다). **Public** 선택(무료 GitHub Pages는 공개 저장소만 됨).
+2. Owner = 교육생 계정, Repository name = 뉴스레터 id(daily-design `presets/조직.md`의 팀 id, 예 `finance-daily`. newsletter.yaml의 id와 같게 한다). **Public** 선택(무료 GitHub Pages는 공개 저장소만 됨).
 3. **Create repository**. 확인: `github.com/<아이디>/<id>`에 index.html·data·kit·.github 폴더가 보임.
 
 ## 2. GitHub Pages 켜기

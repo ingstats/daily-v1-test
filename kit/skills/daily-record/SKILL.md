@@ -27,7 +27,7 @@ description: AXile Crew 작업계획(WBS)에 실습 진행을 기록한다. dail
 | 단계를 시작할 때("지금 하는 일: ○○ (n단계/5)" 알릴 때) | `mark_step(step=n, state="in_progress")` |
 | 단계 **확인 기준을 직접 확인해 통과**했을 때 | `mark_step(step=n, state="done")` |
 | 1단계 통과 | `update_fields({"site_url": "https://<아이디>.github.io/<id>/"})` |
-| 2단계에서 교육생이 "이대로 갈까요?"에 확인했을 때 | `update_fields({"newsletter": name, "team": 팀, "readers": 독자, "questions": 답할 질문 1~3개(줄바꿈)})` |
+| 2단계에서 교육생이 "이대로 갈까요?"에 확인했을 때 | `update_fields({"newsletter": name, "team": "<본부> <팀>"(예 경영기획본부 자금팀), "readers": 독자, "questions": 답할 질문 1~3개(줄바꿈)})` |
 | 3단계 통과 | `update_fields({"channel_url": "https://t.me/<공개 주소>"})` |
 | 5단계 통과 | `mark_step(step=5, state="done")`만 한다. 틀의 할 일 '사이트 주소 제출'은 1단계에서 `site_url`을 기록했으므로 따로 처리하지 않는다(done이 할 일을 모두 완료로 바꾼다). |
 | 같은 동작이 두 번 실패해 멈췄을 때, 교육생이 "막혔어요"·"안 돼요"라고 할 때 | `update_fields({"help_needed": "<n단계> 무엇이 안 되는지 한 줄"})` |
